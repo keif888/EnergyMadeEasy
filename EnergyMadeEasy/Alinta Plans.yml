@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: https://cdr.energymadeeasy.gov.au/alinta/cds-au/v1/energy/plans?type=ALL&fuelType=ELECTRICITY&effective=CURRENT&page=7&page-size=25&brand
+  url: https://cdr.energymadeeasy.gov.au/alinta/cds-au/v1/energy/plans?type=ALL&fuelType=ELECTRICITY&effective=CURRENT&page=1&page-size=1000&brand
   headers:
     - name: x-v
       value: "1"
@@ -36,10 +36,10 @@ http:
       value: CURRENT
       type: query
     - name: page
-      value: "7"
+      value: "1"
       type: query
     - name: page-size
-      value: "25"
+      value: "1000"
       type: query
     - name: brand
       value: ""
