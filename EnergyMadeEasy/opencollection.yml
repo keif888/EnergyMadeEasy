@@ -1,0 +1,34 @@
+opencollection: 1.0.0
+
+info:
+  name: EnergyMadeEasy
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+
+request:
+  headers:
+    - name: x-min-v
+      value: "1"
+    - name: Content-Type
+      value: application/json
+    - name: Accept
+      value: application/json
+    - name: Accept-Encoding
+      value: gzip, deflate, br
+    - name: x-v
+      value: "1"
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
