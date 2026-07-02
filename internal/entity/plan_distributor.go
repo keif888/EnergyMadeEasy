@@ -1,4 +1,4 @@
-package energymadeeasy
+package entity
 
 import (
 	"time"
@@ -7,8 +7,8 @@ import (
 )
 
 type PlanDistributor struct {
-	EnergyPlanID  uint `gorm:"primaryKey;pk_pd"`
-	DistributorID uint `gorm:"primaryKey;pk_pd"`
+	EnergyPlanID  string `gorm:"primaryKey;pk_pd"`
+	DistributorID string `gorm:"primaryKey;pk_pd"`
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     gorm.DeletedAt `gorm:"index"`

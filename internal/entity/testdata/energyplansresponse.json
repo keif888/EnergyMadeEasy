@@ -1,0 +1,49 @@
+{
+  "data": {
+    "plans": [
+      {
+        "planId": "planId",
+        "effectiveFrom": "2026-07-01T00:00:00.000Z",
+        "effectiveTo": "2027-06-30T00:00:00.000Z",
+        "lastUpdated": "2026-06-30T23:52:57.486Z",
+        "displayName": "displayName",
+        "description": "description",
+        "type": "STANDING",
+        "fuelType": "ELECTRICITY",
+        "brand": "brand",
+        "brandName": "brandName",
+        "applicationUri": "applicationUri",
+        "additionalInformation": {
+          "overviewUri": "overviewUri",
+          "termsUri": "termsUri",
+          "eligibilityUri": "eligibilityUri",
+          "pricingUri": "pricingUri",
+          "bundleUri": "bundleUri"
+        },
+        "customerType": "RESIDENTIAL",
+        "geography": {
+          "excludedPostcodes": [
+            "string"
+          ],
+          "includedPostcodes": [
+            "string"
+          ],
+          "distributors": [
+            "string"
+          ]
+        }
+      }
+    ]
+  },
+  "links": {
+    "self": "self",
+    "first": "first",
+    "prev": "prev",
+    "next": "next",
+    "last": "last"
+  },
+  "meta": {
+    "totalRecords": 1,
+    "totalPages": 1
+  }
+}

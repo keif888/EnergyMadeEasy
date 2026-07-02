@@ -1,0 +1,553 @@
+{
+  "data": {
+    "planId": "planId",
+    "effectiveFrom": "2026-07-01T00:00:00.000Z",
+    "effectiveTo": "2027-06-30T00:00:00.000Z",
+    "lastUpdated": "2026-06-30T23:52:57.486Z",
+    "displayName": "displayName",
+    "description": "description",
+    "type": "STANDING",
+    "fuelType": "ELECTRICITY",
+    "brand": "brand",
+    "brandName": "brandName",
+    "applicationUri": "applicationUri",
+    "additionalInformation": {
+      "overviewUri": "overviewUri",
+      "termsUri": "termsUri",
+      "eligibilityUri": "eligibilityUri",
+      "pricingUri": "pricingUri",
+      "bundleUri": "bundleUri"
+    },
+    "customerType": "RESIDENTIAL",
+    "geography": {
+      "excludedPostcodes": [
+        "excludedPostcodes1",
+        "excludedPostcodes2"
+      ],
+      "includedPostcodes": [
+        "includedPostcodes1",
+        "includedPostcodes2"
+
+      ],
+      "distributors": [
+        "distributors1",
+        "distributors2"
+      ]
+    },
+    "meteringCharges": [
+      {
+        "displayName": "displayName",
+        "description": "description",
+        "minimumValue": "minimumValue",
+        "maximumValue": "maximumValue",
+        "period": "period"
+      }
+    ],
+    "gasContract": {
+      "additionalFeeInformation": "additionalFeeInformation",
+      "pricingModel": "SINGLE_RATE",
+      "timeZone": "LOCAL",
+      "isFixed": true,
+      "variation": "variation",
+      "onExpiryDescription": "onExpiryDescription",
+      "paymentOption": [
+        "PAPER_BILL"
+      ],
+      "intrinsicGreenPower": {
+        "greenPercentage": "greenPercentage"
+      },
+      "controlledLoad": [
+        {
+          "displayName": "displayName",
+          "rateBlockUType": "singleRate",
+          "startDate": "startDate",
+          "endDate": "endDate",
+          "singleRate": {
+            "displayName": "displayName",
+            "description": "description",
+            "dailySupplyCharge": "dailySupplyCharge",
+            "rates": [
+              {
+                "unitPrice": "unitPrice",
+                "measureUnit": "KWH",
+                "volume": 0
+              }
+            ],
+            "period": "P1Y"
+          },
+          "timeOfUseRates": [
+            {
+              "displayName": "displayName",
+              "description": "description",
+              "dailySupplyCharge": "dailySupplyCharge",
+              "rates": [
+                {
+                  "unitPrice": "unitPrice",
+                  "measureUnit": "KWH",
+                  "volume": 0
+                }
+              ],
+              "period": "P1Y",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "SUN"
+                  ],
+                  "startTime": "startTime",
+                  "endTime": "endTime",
+                  "additionalInfo": "additionalInfo",
+                  "additionalInfoUri": "additionalInfoUri"
+                }
+              ],
+              "type": "PEAK"
+            }
+          ]
+        }
+      ],
+      "incentives": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "category": "GIFT",
+          "eligibility": "eligibility"
+        }
+      ],
+      "discounts": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "type": "CONDITIONAL",
+          "category": "PAY_ON_TIME",
+          "endDate": "endDate",
+          "methodUType": "percentOfBill",
+          "percentOfBill": {
+            "rate": "rate"
+          },
+          "percentOfUse": {
+            "rate": "rate"
+          },
+          "fixedAmount": {
+            "amount": "amount"
+          },
+          "percentOverThreshold": {
+            "rate": "rate",
+            "usageAmount": "usageAmount"
+          }
+        }
+      ],
+      "greenPowerCharges": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "scheme": "GREENPOWER",
+          "type": "FIXED_PER_DAY",
+          "tiers": [
+            {
+              "percentGreen": "percentGreen",
+              "rate": "rate",
+              "amount": "amount"
+            }
+          ]
+        }
+      ],
+      "eligibility": [
+        {
+          "type": "EXISTING_CUST",
+          "information": "information",
+          "description": "description"
+        }
+      ],
+      "fees": [
+        {
+          "type": "EXIT",
+          "term": "FIXED",
+          "amount": "amount",
+          "rate": "rate",
+          "description": "description"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "startDate": "startDate",
+          "endDate": "endDate",
+          "scheme": "PREMIUM",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "unitPrice",
+                "measureUnit": "KWH",
+                "volume": 0
+              }
+            ],
+            "period": "P1Y"
+          },
+          "timeVaryingTariffs": [
+            {
+              "type": "PEAK",
+              "displayName": "displayName",
+              "rates": [
+                {
+                  "unitPrice": "unitPrice",
+                  "measureUnit": "KWH",
+                  "volume": 0
+                }
+              ],
+              "period": "P1Y",
+              "timeVariations": [
+                {
+                  "days": [
+                    "SUN"
+                  ],
+                  "startTime": "startTime",
+                  "endTime": "endTime"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tariffPeriod": [
+        {
+          "type": "ENVIRONMENTAL",
+          "displayName": "displayName",
+          "startDate": "startDate",
+          "endDate": "endDate",
+          "dailySupplyChargeType": "SINGLE",
+          "dailySupplyCharge": "dailySupplyCharge",
+          "bandedDailySupplyCharges": [
+            {
+              "unitPrice": "unitPrice",
+              "measureUnit": "DAYS",
+              "volume": 0
+            }
+          ],
+          "timeZone": "LOCAL",
+          "rateBlockUType": "singleRate",
+          "singleRate": {
+            "displayName": "displayName",
+            "description": "description",
+            "generalUnitPrice": "generalUnitPrice",
+            "rates": [
+              {
+                "unitPrice": "unitPrice",
+                "measureUnit": "KWH",
+                "volume": 0
+              }
+            ],
+            "period": "period"
+          },
+          "timeOfUseRates": [
+            {
+              "displayName": "displayName",
+              "description": "description",
+              "rates": [
+                {
+                  "unitPrice": "unitPrice",
+                  "measureUnit": "KWH",
+                  "volume": 0
+                }
+              ],
+              "period": "P1Y",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "SUN"
+                  ],
+                  "startTime": "startTime",
+                  "endTime": "endTime"
+                }
+              ],
+              "type": "PEAK"
+            }
+          ],
+          "demandCharges": [
+            {
+              "displayName": "displayName",
+              "description": "description",
+              "amount": "amount",
+              "measureUnit": "KWH",
+              "startTime": "startTime",
+              "endTime": "endTime",
+              "days": [
+                "SUN"
+              ],
+              "minDemand": "0.00",
+              "maxDemand": "maxDemand",
+              "measurementPeriod": "DAY",
+              "chargePeriod": "DAY"
+            }
+          ]
+        }
+      ],
+      "termType": "1_YEAR",
+      "benefitPeriod": "benefitPeriod",
+      "terms": "terms",
+      "meterTypes": [
+        "string"
+      ],
+      "coolingOffDays": 0,
+      "billFrequency": [
+        "string"
+      ]
+    },
+    "electricityContract": {
+      "additionalFeeInformation": "additionalFeeInformation",
+      "pricingModel": "SINGLE_RATE",
+      "timeZone": "LOCAL",
+      "isFixed": true,
+      "variation": "variation",
+      "onExpiryDescription": "onExpiryDescription",
+      "paymentOption": [
+        "PAPER_BILL"
+      ],
+      "intrinsicGreenPower": {
+        "greenPercentage": "greenPercentage"
+      },
+      "controlledLoad": [
+        {
+          "displayName": "displayName",
+          "rateBlockUType": "singleRate",
+          "startDate": "startDate",
+          "endDate": "endDate",
+          "singleRate": {
+            "displayName": "displayName",
+            "description": "description",
+            "dailySupplyCharge": "dailySupplyCharge",
+            "rates": [
+              {
+                "unitPrice": "unitPrice",
+                "measureUnit": "KWH",
+                "volume": 0
+              }
+            ],
+            "period": "P1Y"
+          },
+          "timeOfUseRates": [
+            {
+              "displayName": "displayName",
+              "description": "description",
+              "dailySupplyCharge": "dailySupplyCharge",
+              "rates": [
+                {
+                  "unitPrice": "unitPrice",
+                  "measureUnit": "KWH",
+                  "volume": 0
+                }
+              ],
+              "period": "P1Y",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "SUN"
+                  ],
+                  "startTime": "startTime",
+                  "endTime": "endTime",
+                  "additionalInfo": "additionalInfo",
+                  "additionalInfoUri": "additionalInfoUri"
+                }
+              ],
+              "type": "PEAK"
+            }
+          ]
+        }
+      ],
+      "incentives": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "category": "GIFT",
+          "eligibility": "eligibility"
+        }
+      ],
+      "discounts": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "type": "CONDITIONAL",
+          "category": "PAY_ON_TIME",
+          "endDate": "endDate",
+          "methodUType": "percentOfBill",
+          "percentOfBill": {
+            "rate": "rate"
+          },
+          "percentOfUse": {
+            "rate": "rate"
+          },
+          "fixedAmount": {
+            "amount": "amount"
+          },
+          "percentOverThreshold": {
+            "rate": "rate",
+            "usageAmount": "usageAmount"
+          }
+        }
+      ],
+      "greenPowerCharges": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "scheme": "GREENPOWER",
+          "type": "FIXED_PER_DAY",
+          "tiers": [
+            {
+              "percentGreen": "percentGreen",
+              "rate": "rate",
+              "amount": "amount"
+            }
+          ]
+        }
+      ],
+      "eligibility": [
+        {
+          "type": "EXISTING_CUST",
+          "information": "information",
+          "description": "description"
+        }
+      ],
+      "fees": [
+        {
+          "type": "EXIT",
+          "term": "FIXED",
+          "amount": "amount",
+          "rate": "rate",
+          "description": "description"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "displayName": "displayName",
+          "description": "description",
+          "startDate": "startDate",
+          "endDate": "endDate",
+          "scheme": "PREMIUM",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "unitPrice",
+                "measureUnit": "KWH",
+                "volume": 0
+              }
+            ],
+            "period": "P1Y"
+          },
+          "timeVaryingTariffs": [
+            {
+              "type": "PEAK",
+              "displayName": "displayName",
+              "rates": [
+                {
+                  "unitPrice": "unitPrice",
+                  "measureUnit": "KWH",
+                  "volume": 0
+                }
+              ],
+              "period": "P1Y",
+              "timeVariations": [
+                {
+                  "days": [
+                    "SUN"
+                  ],
+                  "startTime": "startTime",
+                  "endTime": "endTime"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tariffPeriod": [
+        {
+          "type": "ENVIRONMENTAL",
+          "displayName": "displayName",
+          "startDate": "startDate",
+          "endDate": "endDate",
+          "dailySupplyChargeType": "SINGLE",
+          "dailySupplyCharge": "dailySupplyCharge",
+          "bandedDailySupplyCharges": [
+            {
+              "unitPrice": "unitPrice",
+              "measureUnit": "DAYS",
+              "volume": 0
+            }
+          ],
+          "timeZone": "LOCAL",
+          "rateBlockUType": "singleRate",
+          "singleRate": {
+            "displayName": "displayName",
+            "description": "description",
+            "generalUnitPrice": "generalUnitPrice",
+            "rates": [
+              {
+                "unitPrice": "unitPrice",
+                "measureUnit": "KWH",
+                "volume": 0
+              }
+            ],
+            "period": "period"
+          },
+          "timeOfUseRates": [
+            {
+              "displayName": "displayName",
+              "description": "description",
+              "rates": [
+                {
+                  "unitPrice": "unitPrice",
+                  "measureUnit": "KWH",
+                  "volume": 0
+                }
+              ],
+              "period": "P1Y",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "SUN"
+                  ],
+                  "startTime": "startTime",
+                  "endTime": "endTime"
+                }
+              ],
+              "type": "PEAK"
+            }
+          ],
+          "demandCharges": [
+            {
+              "displayName": "displayName",
+              "description": "description",
+              "amount": "amount",
+              "measureUnit": "KWH",
+              "startTime": "startTime",
+              "endTime": "endTime",
+              "days": [
+                "SUN"
+              ],
+              "minDemand": "0.00",
+              "maxDemand": "maxDemand",
+              "measurementPeriod": "DAY",
+              "chargePeriod": "DAY"
+            }
+          ]
+        }
+      ],
+      "termType": "1_YEAR",
+      "benefitPeriod": "benefitPeriod",
+      "terms": "terms",
+      "meterTypes": [
+        "string"
+      ],
+      "coolingOffDays": 0,
+      "billFrequency": [
+        "string"
+      ]
+    }
+  },
+  "links": {
+    "self": "self"
+  },
+  "meta": {}
+}

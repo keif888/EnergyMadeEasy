@@ -1,4 +1,4 @@
-package energymadeeasy
+package entity
 
 // ProviderList is the list of CDR providers recognised by Australian Energey Regulator as at January 2026
 var ProviderList = []string{

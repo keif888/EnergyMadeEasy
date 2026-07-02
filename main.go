@@ -2,217 +2,165 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"reflect"
 
-	"github.com/keif888/eme/energymadeeasy"
-	"github.com/libtnb/sqlite"
-	"github.com/ulule/deepcopier"
+	"github.com/keif888/eme/internal/entity"
+	"github.com/keif888/eme/internal/logger"
 
 	"gorm.io/gorm"
 )
 
-var DB *gorm.DB
-
 func main() {
-	fmt.Println("Create Database")
-	var err error
-	DB, err = gorm.Open(sqlite.Open("eme.DB"), &gorm.Config{})
-	if err != nil {
-		fmt.Println(err.Error())
-		os.Exit(1)
+	logger.Init("debug")
+	logger.Log.Debugln("Create Database")
+	entity.Init("eme.DB")
+	if err := entity.MigrateDatabase(); err != nil {
+		logger.Log.Error(err)
+		return
 	}
-	createStructure(DB, &energymadeeasy.BandedDailySupplyCharge{})
-	createStructure(DB, &energymadeeasy.ControlledLoad{})
-	createStructure(DB, &energymadeeasy.Day{})
-	createStructure(DB, &energymadeeasy.DemandCharge{})
-	createStructure(DB, &energymadeeasy.Discount{})
-	createStructure(DB, &energymadeeasy.Distributor{})
-	createStructure(DB, &energymadeeasy.EligibilityRule{})
-	createStructure(DB, &energymadeeasy.EnergyPlan{})
-	createStructure(DB, &energymadeeasy.EnergyPlanContractFull{})
-	createStructure(DB, &energymadeeasy.EnergyPlanDetail{})
-	createStructure(DB, &energymadeeasy.Fee{})
-	createStructure(DB, &energymadeeasy.GreenPowerCharge{})
-	createStructure(DB, &energymadeeasy.Incentive{})
-	createStructure(DB, &energymadeeasy.MeteringCharge{})
-	createStructure(DB, &energymadeeasy.PaymentOption{})
-	createStructure(DB, &energymadeeasy.PlanDistributor{})
-	createStructure(DB, &energymadeeasy.PlanExcludedPostcode{})
-	createStructure(DB, &energymadeeasy.PlanIncludedPostcode{})
-	createStructure(DB, &energymadeeasy.Postcode{})
-	createStructure(DB, &energymadeeasy.Provider{})
-	createStructure(DB, &energymadeeasy.Rate{})
-	createStructure(DB, &energymadeeasy.SingleRate{})
-	createStructure(DB, &energymadeeasy.SolarFeedInTariff{})
-	createStructure(DB, &energymadeeasy.TariffPeriod{})
-	createStructure(DB, &energymadeeasy.Tier{})
-	createStructure(DB, &energymadeeasy.TimeOfUse{})
-	createStructure(DB, &energymadeeasy.TimeOfUseRate{})
-	createStructure(DB, &energymadeeasy.TimeVariation{})
-	createStructure(DB, &energymadeeasy.TimeVaryingTariff{})
 
-	fmt.Println("Add Alinta")
+	// createStructure(DB, &entity.BandedDailySupplyCharge{})
+	// createStructure(DB, &entity.ControlledLoad{})
+	// createStructure(DB, &entity.Day{})
+	// createStructure(DB, &entity.DemandCharge{})
+	// createStructure(DB, &entity.Discount{})
+	// createStructure(DB, &entity.Distributor{})
+	// createStructure(DB, &entity.EligibilityRule{})
+	// createStructure(DB, &entity.EnergyPlan{})
+	// createStructure(DB, &entity.EnergyPlanContractFull{})
+	// createStructure(DB, &entity.EnergyPlanDetail{})
+	// createStructure(DB, &entity.Fee{})
+	// createStructure(DB, &entity.GreenPowerCharge{})
+	// createStructure(DB, &entity.Incentive{})
+	// createStructure(DB, &entity.MeteringCharge{})
+	// createStructure(DB, &entity.PaymentOption{})
+	// createStructure(DB, &entity.PlanDistributor{})
+	// createStructure(DB, &entity.IncludedPostcode{})
+	// createStructure(DB, &entity.ExcludedPostcode{})
+	// createStructure(DB, &entity.Provider{})
+	// createStructure(DB, &entity.Rate{})
+	// createStructure(DB, &entity.SingleRate{})
+	// createStructure(DB, &entity.SolarFeedInTariff{})
+	// createStructure(DB, &entity.TariffPeriod{})
+	// createStructure(DB, &entity.Tier{})
+	// createStructure(DB, &entity.TimeOfUse{})
+	// createStructure(DB, &entity.TimeOfUseRate{})
+	// createStructure(DB, &entity.TimeVariation{})
+	// createStructure(DB, &entity.TimeVaryingTariff{})
+
+	logger.Log.Debugln("Add Alinta")
 	ctx := context.Background()
 	// result := gorm.WithResult()
-	provider, err := gorm.G[energymadeeasy.Provider](DB.Debug()).Where("provider_brand_id = ?", "alinta").First(ctx)
+	provider, err := gorm.G[entity.Provider](entity.DB()).Where("provider_brand_id = ?", "alinta").First(ctx)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		fmt.Println("get alinta failed")
-		fmt.Println(err.Error())
+		logger.Log.Errorln("get alinta failed")
+		logger.Log.Errorln(err.Error())
 		return
 	}
 
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		alinta := energymadeeasy.Provider{
+		alinta := entity.Provider{
 			ProviderBrandID: "alinta",
 			ProviderBrand:   "alinta",
 			ProviderName:    "Alinta Energy",
 		}
-		err = gorm.G[energymadeeasy.Provider](DB.Debug()).Create(ctx, &alinta)
+		err = gorm.G[entity.Provider](entity.DB()).Create(ctx, &alinta)
 		if err != nil {
-			fmt.Println("insert to provider failed")
-			fmt.Println(err.Error())
+			logger.Log.Errorln("insert to provider failed")
+			logger.Log.Errorln(err.Error())
 			return
 		}
 		provider = alinta
 	}
 
-	fmt.Println(provider)
+	logger.Log.Debugln(provider)
 
-	planJson, err := os.ReadFile("EnergyMadeEasy/testdata/alinta_tou_demand_cl.json")
+	plan := entity.JSONEnergyPlanDetailV3{}
+	err = plan.LoadFile("internal/entity/testdata/alinta_tou_demand_cl.json")
 	if err != nil {
-		fmt.Println("unable to read file", err)
-		return
-	}
-
-	var plan energymadeeasy.JSONEnergyPlanDetailV3
-
-	err = json.Unmarshal(planJson, &plan)
-	if err != nil {
-		fmt.Println("unable to unmarshal file", err)
+		logger.Log.Errorln("unable to read file", err)
 		return
 	}
 
 	fmt.Printf("Parsed Plan: %s %s %s\n", plan.Data.PlanID, plan.Data.BrandName, *plan.Data.DisplayName)
 
-	energyPlan := energymadeeasy.EnergyPlan{}
-	// energyPlanDetail := &energymadeeasy.EnergyPlanDetail{}
-
-	err = deepcopier.Copy(plan.Data).To(&energyPlan)
+	energyPlan, energyPlanDetail, err := plan.PopulateEnergyPlan()
 	if err != nil {
-		fmt.Println("unable to deepcopy plan", err)
+		logger.Log.Errorln("unable to populate plan details", err)
 		return
 	}
 
-	fmt.Printf("Energy Plan: %s %s %+v\n", energyPlan.PlanID, energyPlan.BrandName, energyPlan.IncludedPostcodes)
-
 	energyPlan.ProviderID = provider.ID
-	for _, distributor := range plan.Data.Geography.Distributors {
-		energyPlan.Distributors = append(energyPlan.Distributors, energymadeeasy.Distributor{DistributorName: distributor})
+	if err = energyPlan.Save(); err != nil {
+		logger.Log.Error(err)
+		return
 	}
-	// energyPlan.Distributors = []energymadeeasy.Distributor{}
+	entity.SetDebug()
+	energyPlanDetail.EnergyPlanID = energyPlan.ID
+	if err = energyPlanDetail.Save(); err != nil {
+		logger.Log.Error(err)
+		return
+	}
 
-	energyPlan, err = gorm.G[energymadeeasy.EnergyPlan](DB.Debug()).Where("plan_id = ?", energyPlan.PlanID).First(ctx)
-	if err != nil {
-		fmt.Println("unable to find plan", err)
-	}
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		err = deepcopier.Copy(plan.Data).To(&energyPlan)
+	/*
+		ep, err := gorm.G[entity.EnergyPlan](entity.DB()).Where("plan_id = ?", energyPlan.PlanID).First(ctx)
 		if err != nil {
-			fmt.Println("unable to deepcopy plan", err)
-			return
+			logger.Log.Errorln("unable to find plan", err)
 		}
-		energyPlan.ProviderID = provider.ID
-		for _, distributor := range plan.Data.Geography.Distributors {
-			DBDist, err := gorm.G[energymadeeasy.Distributor](DB.Debug()).Where("distributor_name = ?", distributor).First(ctx)
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				DBDist = energymadeeasy.Distributor{DistributorName: distributor}
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = gorm.G[entity.EnergyPlan](entity.DB()).Create(ctx, energyPlan)
+			if err != nil {
+				logger.Log.Errorln("unable to create plan", err)
+				return
 			}
-			energyPlan.Distributors = append(energyPlan.Distributors, DBDist)
-		}
-		if plan.Data.Geography.IncludedPostcodes != nil {
-			for _, postcode := range *plan.Data.Geography.IncludedPostcodes {
-				DBPostcode, err := gorm.G[energymadeeasy.Postcode](DB.Debug()).Where("postcode = ?", postcode).First(ctx)
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					DBPostcode = energymadeeasy.Postcode{Postcode: postcode}
-				}
-				energyPlan.IncludedPostcodes = append(energyPlan.IncludedPostcodes, DBPostcode)
+			energyPlanDetail.EnergyPlanID = energyPlan.ID
+			err = gorm.G[entity.EnergyPlanDetail](entity.DB()).Create(ctx, energyPlanDetail)
+			if err != nil {
+				logger.Log.Errorln("unable to create plan detail", err)
+				return
 			}
-		}
-		if plan.Data.Geography.ExcludedPostcodes != nil {
-			for _, postcode := range *plan.Data.Geography.ExcludedPostcodes {
-				DBPostcode, err := gorm.G[energymadeeasy.Postcode](DB.Debug()).Where("postcode = ?", postcode).First(ctx)
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					DBPostcode = energymadeeasy.Postcode{Postcode: postcode}
-				}
-				energyPlan.ExcludedPostcodes = append(energyPlan.ExcludedPostcodes, DBPostcode)
+		} else {
+			energyPlan.ID = ep.ID
+			energyPlanDetail.EnergyPlanID = energyPlan.ID
+			rows, err := gorm.G[entity.EnergyPlan](entity.DB()).Updates(ctx, *energyPlan)
+			if err != nil {
+				logger.Log.Errorln("unable to update plan", err)
+				return
 			}
-		}
-		err = gorm.G[energymadeeasy.EnergyPlan](DB.Debug()).Create(ctx, &energyPlan)
-		if err != nil {
-			fmt.Println("unable to create plan", err)
-			return
-		}
-	} else {
-		_ = deepcopier.Copy(plan.Data).To(&energyPlan)
-		for _, distributor := range plan.Data.Geography.Distributors {
-			DBDist, err := gorm.G[energymadeeasy.Distributor](DB.Debug()).Where("distributor_name = ?", distributor).First(ctx)
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				DBDist = energymadeeasy.Distributor{DistributorName: distributor}
+			logger.Log.Debugln("updated ", rows, " rows on update plan")
+			rows, err = gorm.G[entity.EnergyPlanDetail](entity.DB()).Updates(ctx, *energyPlanDetail)
+			if err != nil {
+				logger.Log.Errorln("unable to update plan detail", err)
+				return
 			}
-			energyPlan.Distributors = append(energyPlan.Distributors, DBDist)
+			logger.Log.Debugln("updated ", rows, " rows on update plan detail")
 		}
-		if plan.Data.Geography.IncludedPostcodes != nil {
-			for _, postcode := range *plan.Data.Geography.IncludedPostcodes {
-				DBPostcode, err := gorm.G[energymadeeasy.Postcode](DB.Debug()).Where("postcode = ?", postcode).First(ctx)
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					DBPostcode = energymadeeasy.Postcode{Postcode: postcode}
-				}
-				energyPlan.IncludedPostcodes = append(energyPlan.IncludedPostcodes, DBPostcode)
-			}
-		}
-		if plan.Data.Geography.ExcludedPostcodes != nil {
-			for _, postcode := range *plan.Data.Geography.ExcludedPostcodes {
-				DBPostcode, err := gorm.G[energymadeeasy.Postcode](DB.Debug()).Where("postcode = ?", postcode).First(ctx)
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					DBPostcode = energymadeeasy.Postcode{Postcode: postcode}
-				}
-				energyPlan.ExcludedPostcodes = append(energyPlan.ExcludedPostcodes, DBPostcode)
-			}
-		}
-		rows, err := gorm.G[energymadeeasy.EnergyPlan](DB.Debug()).Updates(ctx, energyPlan)
-		if err != nil {
-			fmt.Println("unable to create plan", err)
-			return
-		}
-		fmt.Println("updated ", rows, " rows")
-	}
+	*/
 }
 
-func createStructure(DB *gorm.DB, table interface{}) {
-	if err := DB.AutoMigrate(table); err != nil {
-		fmt.Println("create of table failed ", reflect.TypeOf(table).Name())
-		fmt.Println(err.Error())
-		os.Exit(1)
-	}
-}
+// func createStructure(DB *gorm.DB, table interface{}) {
+// 	if err := DB.AutoMigrate(table); err != nil {
+// 		logger.Log.Errorln("create of table failed ", reflect.TypeOf(table).Name())
+// 		logger.Log.Errorln(err.Error())
+// 		os.Exit(1)
+// 	}
+// }
 
-func populateEnergyPlanFromJsonStruct(plan *energymadeeasy.JSONEnergyPlanDetailV3, energyPlan *energymadeeasy.EnergyPlan, energyPlanDetail *energymadeeasy.EnergyPlanDetail) (existed bool, err error) {
+/*
+func populateEnergyPlanFromJsonStruct(plan *entity.JSONEnergyPlanDetailV3, energyPlan *entity.EnergyPlan, energyPlanDetail *entity.EnergyPlanDetail) (existed bool, err error) {
 	ctx := context.Background()
 	existed = false
 
 	err = deepcopier.Copy(plan.Data).To(&energyPlan)
 	if err != nil {
-		fmt.Println("unable to deepcopy plan", err)
+		logger.Log.Errorln("unable to deepcopy plan", err)
 		return existed, err
 	}
 
-	onDBPlan, err := gorm.G[energymadeeasy.EnergyPlan](DB.Debug()).Where("plan_id = ?", energyPlan.PlanID).First(ctx)
+	onDBPlan, err := gorm.G[entity.EnergyPlan](DB.Debug()).Where("plan_id = ?", energyPlan.PlanID).First(ctx)
 	if err != nil {
-		fmt.Println("unable to find plan", err)
+		logger.Log.Errorln("unable to find plan", err)
 		return existed, err
 	}
 
@@ -223,30 +171,22 @@ func populateEnergyPlanFromJsonStruct(plan *energymadeeasy.JSONEnergyPlanDetailV
 	}
 	// Load up the distributors
 	for _, distributor := range plan.Data.Geography.Distributors {
-		DBDist, err := gorm.G[energymadeeasy.Distributor](DB.Debug()).Where("distributor_name = ?", distributor).First(ctx)
+		DBDist, err := gorm.G[entity.Distributor](DB.Debug()).Where("distributor_name = ?", distributor).First(ctx)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			DBDist = energymadeeasy.Distributor{DistributorName: distributor}
+			DBDist = entity.Distributor{DistributorName: distributor}
 		}
 		energyPlan.Distributors = append(energyPlan.Distributors, DBDist)
 	}
 	// Load up the Included Postcodes
 	if plan.Data.Geography.IncludedPostcodes != nil {
 		for _, postcode := range *plan.Data.Geography.IncludedPostcodes {
-			DBPostcode, err := gorm.G[energymadeeasy.Postcode](DB.Debug()).Where("postcode = ?", postcode).First(ctx)
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				DBPostcode = energymadeeasy.Postcode{Postcode: postcode}
-			}
-			energyPlan.IncludedPostcodes = append(energyPlan.IncludedPostcodes, DBPostcode)
+			energyPlan.IncludedPostcodes = append(energyPlan.IncludedPostcodes, entity.IncludedPostcode{Postcode: postcode})
 		}
 	}
 	// Load up the Excluded Postcodes
 	if plan.Data.Geography.ExcludedPostcodes != nil {
 		for _, postcode := range *plan.Data.Geography.ExcludedPostcodes {
-			DBPostcode, err := gorm.G[energymadeeasy.Postcode](DB.Debug()).Where("postcode = ?", postcode).First(ctx)
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				DBPostcode = energymadeeasy.Postcode{Postcode: postcode}
-			}
-			energyPlan.ExcludedPostcodes = append(energyPlan.ExcludedPostcodes, DBPostcode)
+			energyPlan.ExcludedPostcodes = append(energyPlan.ExcludedPostcodes, entity.ExcludedPostcode{Postcode: postcode})
 		}
 	}
 
@@ -254,3 +194,4 @@ func populateEnergyPlanFromJsonStruct(plan *energymadeeasy.JSONEnergyPlanDetailV
 
 	return existed, nil
 }
+*/

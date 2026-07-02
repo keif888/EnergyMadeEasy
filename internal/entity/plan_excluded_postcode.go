@@ -1,4 +1,4 @@
-package energymadeeasy
+package entity
 
 import (
 	"time"
@@ -7,8 +7,8 @@ import (
 )
 
 type PlanExcludedPostcode struct {
-	EnergyPlanID uint `gorm:"primaryKey;pk_pep"`
-	PostcodeID   uint `gorm:"primaryKey;pk_pep"`
+	EnergyPlanID string `gorm:"primaryKey;pk_pep"`
+	PostcodeID   string `gorm:"primaryKey;pk_pep"`
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	DeletedAt    gorm.DeletedAt `gorm:"index"`
