@@ -2,8 +2,6 @@ package entity
 
 import (
 	"time"
-
-	"gorm.io/gorm"
 )
 
 type PlanExcludedPostcode struct {
@@ -11,5 +9,5 @@ type PlanExcludedPostcode struct {
 	PostcodeID   string `gorm:"primaryKey;pk_pep"`
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	DeletedAt    gorm.DeletedAt `gorm:"index"`
+	// DeletedAt    gorm.DeletedAt `gorm:"index"`
 }

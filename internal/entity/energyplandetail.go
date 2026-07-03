@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jinzhu/copier"
 	"github.com/keif888/eme/internal/logger"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type EnergyPlanDetail struct {
@@ -16,9 +16,10 @@ type EnergyPlanDetail struct {
 	MeteringCharges     []MeteringCharge       `gorm:"foreignKey:EnergyPlanID"`
 	GasContract         EnergyPlanContractFull `gorm:"foreignKey:EnergyPlanID"` // ToDo: make sure the struct can tell these apart.
 	ElectricityContract EnergyPlanContractFull `gorm:"foreignKey:EnergyPlanID"` // ToDo: make sure the struct can tell these apart.
+	LastUpdated         time.Time
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
-	DeletedAt           gorm.DeletedAt `gorm:"index"`
+	// DeletedAt           gorm.DeletedAt `gorm:"index"`
 }
 
 // Save will create if there is no record, or update if there is a record.
@@ -39,11 +40,20 @@ func (d *EnergyPlanDetail) Save() (err error) {
 			return
 		}
 	} else {
-		logger.Log.Debugf("save: %+v", *d)
-		logger.Log.Debugf("save: %+v", epd)
-		copier.CopyWithOption(*d, epd, copier.Option{IgnoreEmpty: true, DeepCopy: true})
-		if _, err = gorm.G[EnergyPlanDetail](DB()).Updates(ctx, *d); err != nil {
-			return err
+		if d.LastUpdated.Sub(epd.LastUpdated) > 0 {
+			// We have an updated record and need to "save" it.  But update bombs out with reflect issue on a child table somewhere
+			// So, delete the existing record and child records, then create it again
+			if _, err = gorm.G[EnergyPlanDetail](DB()).Select(clause.Associations).Where("energy_plan_id = ?", d.EnergyPlanID).Delete(ctx); err != nil {
+				logger.Log.Errorln("save: unable to delete existing energy_plan_detail", d.EnergyPlanID, err)
+				return err
+			}
+			if err = gorm.G[EnergyPlanDetail](DB()).Create(ctx, d); err != nil {
+				logger.Log.Errorln("save: unable to create (as update) energyplandetail", err)
+				return
+			}
+
+		} else {
+			logger.Log.Debug("save: no update performed as the LastUpdated was not later")
 		}
 	}
 	return err

@@ -16,7 +16,7 @@ type Provider struct {
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
-	DeletedAt gorm.DeletedAt `gorm:"index"`
+	// DeletedAt gorm.DeletedAt `gorm:"index"`
 }
 
 func (d *Provider) BeforeCreate(tx *gorm.DB) (err error) {

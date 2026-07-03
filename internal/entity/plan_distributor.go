@@ -2,8 +2,6 @@ package entity
 
 import (
 	"time"
-
-	"gorm.io/gorm"
 )
 
 type PlanDistributor struct {
@@ -11,5 +9,5 @@ type PlanDistributor struct {
 	DistributorID string `gorm:"primaryKey;pk_pd"`
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
-	DeletedAt     gorm.DeletedAt `gorm:"index"`
+	// DeletedAt     gorm.DeletedAt `gorm:"index"`
 }

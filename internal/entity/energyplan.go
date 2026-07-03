@@ -41,7 +41,7 @@ type EnergyPlan struct {
 	ExcludedPostcodes []ExcludedPostcode `gorm:"foreignKey:EnergyPlanID"`
 	CreatedAt         time.Time          `deepcopier:"skip"`
 	UpdatedAt         time.Time          `deepcopier:"skip"`
-	DeletedAt         gorm.DeletedAt     `gorm:"index" deepcopier:"skip"`
+	// DeletedAt         gorm.DeletedAt     `gorm:"index" deepcopier:"skip"`
 }
 
 func (d *EnergyPlan) BeforeCreate(tx *gorm.DB) (err error) {
