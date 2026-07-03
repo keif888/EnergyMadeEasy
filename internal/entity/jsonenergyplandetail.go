@@ -159,9 +159,9 @@ type JSONEnergyPlanContractFull struct {
 		TariffUType  string  `json:"tariffUType"`
 		SingleTariff *struct {
 			Rates []struct {
-				UnitPrice   string `json:"unitPrice"`
-				MeasureUnit string `json:"measureUnit"`
-				Volume      int    `json:"volume"`
+				UnitPrice   string  `json:"unitPrice"`
+				MeasureUnit *string `json:"measureUnit"`
+				Volume      int     `json:"volume"`
 			} `json:"rates"`
 			Period string `json:"period"`
 		} `json:"singleTariff"`
@@ -169,9 +169,9 @@ type JSONEnergyPlanContractFull struct {
 			Type        string `json:"type"`
 			DisplayName string `json:"displayName"`
 			Rates       []struct {
-				UnitPrice   string `json:"unitPrice"`
-				MeasureUnit string `json:"measureUnit"`
-				Volume      int    `json:"volume"`
+				UnitPrice   string  `json:"unitPrice"`
+				MeasureUnit *string `json:"measureUnit"`
+				Volume      int     `json:"volume"`
 			} `json:"rates"`
 			Period         string `json:"period"`
 			TimeVariations []struct {
@@ -189,9 +189,9 @@ type JSONEnergyPlanContractFull struct {
 		DailySupplyChargeType    string  `json:"dailySupplyChargeType"`
 		DailySupplyCharge        string  `json:"dailySupplyCharge"`
 		BandedDailySupplyCharges *[]struct {
-			UnitPrice   string `json:"unitPrice"`
-			MeasureUnit string `json:"measureUnit"`
-			Volume      int    `json:"volume"`
+			UnitPrice   string  `json:"unitPrice"`
+			MeasureUnit *string `json:"measureUnit"`
+			Volume      int     `json:"volume"`
 		} `json:"bandedDailySupplyCharges"`
 		TimeZone       *string `json:"timeZone"`
 		RateBlockUType string  `json:"rateBlockUType"`
@@ -200,9 +200,9 @@ type JSONEnergyPlanContractFull struct {
 			Description      *string `json:"description"`
 			GeneralUnitPrice *string `json:"generalUnitPrice"`
 			Rates            []struct {
-				UnitPrice   string `json:"unitPrice"`
-				MeasureUnit string `json:"measureUnit"`
-				Volume      *int   `json:"volume"`
+				UnitPrice   string  `json:"unitPrice"`
+				MeasureUnit *string `json:"measureUnit"`
+				Volume      *int    `json:"volume"`
 			} `json:"rates"`
 			Period string `json:"period"`
 		} `json:"singleRate"`
@@ -210,9 +210,9 @@ type JSONEnergyPlanContractFull struct {
 			DisplayName string `json:"displayName"`
 			Description string `json:"description"`
 			Rates       []struct {
-				UnitPrice   string `json:"unitPrice"`
-				MeasureUnit string `json:"measureUnit"`
-				Volume      *int   `json:"volume"`
+				UnitPrice   string  `json:"unitPrice"`
+				MeasureUnit *string `json:"measureUnit"`
+				Volume      *int    `json:"volume"`
 			} `json:"rates"`
 			Period    string `json:"period"`
 			TimeOfUse []struct {
@@ -226,7 +226,7 @@ type JSONEnergyPlanContractFull struct {
 			DisplayName       string   `json:"displayName"`
 			Description       string   `json:"description"`
 			Amount            string   `json:"amount"`
-			MeasureUnit       string   `json:"measureUnit"`
+			MeasureUnit       *string  `json:"measureUnit"`
 			StartTime         string   `json:"startTime"`
 			EndTime           string   `json:"endTime"`
 			Days              []string `json:"days"`
