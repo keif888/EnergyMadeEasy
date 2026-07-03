@@ -14,6 +14,7 @@ import (
 	"github.com/keif888/eme/internal/entity"
 	"github.com/keif888/eme/internal/logger"
 	"github.com/urfave/cli/v3"
+	"gorm.io/gorm"
 )
 
 const EnergyMadeEasyURL = "https://cdr.energymadeeasy.gov.au/"
@@ -40,6 +41,23 @@ func main() {
 			&cli.Command{
 				Name: "get",
 				Commands: []*cli.Command{
+					&cli.Command{
+						Name:  "plan",
+						Usage: "Loads plan for a specific provider from Energy Made Easy with filtering",
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "provider",
+								Usage:    "The name of the provider to get",
+								Required: true,
+							},
+							&cli.StringFlag{
+								Name:     "postcode",
+								Usage:    "The postcode to filter plans against",
+								Required: true,
+							},
+						},
+						Action: loadPlanWeb,
+					},
 					&cli.Command{
 						Name:  "plans",
 						Usage: "Loads plans for a specific provider from Energy Made Easy",
@@ -247,6 +265,48 @@ func loadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 		}
 		logger.Log.Infof("loadplans: meta total records %d and processed %d records", plans.Meta.TotalRecords, records)
 		currentPage++
+	}
+
+	return nil
+}
+
+func loadPlanWeb(ctx context.Context, cmd *cli.Command) (err error) {
+	logger.Init(cmd.String("loglevel"))
+	logger.Log.Infoln("Logging initiated with level", cmd.String("loglevel"))
+	providerString := strings.ToLower(cmd.String("provider"))
+	if !slices.Contains(entity.ProviderList, providerString) {
+		logger.Log.Errorf("Provider %s was not found in the provider list", cmd.String("provider"))
+		return
+	}
+
+	logger.Log.Debugln("Create Database", cmd.String("database"))
+	entity.Init(cmd.String("database"))
+
+	if strings.ToLower(cmd.String("loglevel")) == "debug" {
+		entity.SetDebug()
+	}
+
+	if err = entity.MigrateDatabase(); err != nil {
+		logger.Log.Error(err)
+		return
+	}
+
+	// Gorm joins just don't work for joined tables with many child records.
+	// This is the workaround.
+	plans, err := gorm.G[entity.EnergyPlan](entity.DB().Debug()).
+		Where("id in (?)", entity.DB().Debug().Model(&entity.IncludedPostcode{}).
+			Select("energy_plan_id").
+			Where("postcode = ?", cmd.String("postcode"))).
+		Where("brand = ?", cmd.String("provider")).Find(ctx)
+	if err != nil {
+		logger.Log.Error(err)
+		return
+	}
+
+	logger.Log.Infof("loadplanweb: has found %d plans for %s", len(plans), cmd.String("provider"))
+
+	for _, plan := range plans {
+		logger.Log.Infof("loadplanweb: found %s %s %s", plan.ID, plan.PlanID, *plan.DisplayName)
 	}
 
 	return nil
