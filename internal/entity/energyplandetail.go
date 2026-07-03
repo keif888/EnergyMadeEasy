@@ -12,10 +12,10 @@ import (
 )
 
 type EnergyPlanDetail struct {
-	EnergyPlanID        string                 `gorm:"primaryKey;autoIncrement:false"`
-	MeteringCharges     []MeteringCharge       `gorm:"foreignKey:EnergyPlanID"`
-	GasContract         EnergyPlanContractFull `gorm:"foreignKey:EnergyPlanID"` // ToDo: make sure the struct can tell these apart.
-	ElectricityContract EnergyPlanContractFull `gorm:"foreignKey:EnergyPlanID"` // ToDo: make sure the struct can tell these apart.
+	EnergyPlanID        string                  `gorm:"primaryKey;autoIncrement:false"`
+	MeteringCharges     []MeteringCharge        `gorm:"foreignKey:EnergyPlanID"`
+	GasContract         *EnergyPlanContractFull `gorm:"polymorphicType:ContractType;polymorphicId:EnergyPlanID;polymorphicValue:Gas"`
+	ElectricityContract *EnergyPlanContractFull `gorm:"polymorphicType:ContractType;polymorphicId:EnergyPlanID;polymorphicValue:Electricity"`
 	LastUpdated         time.Time
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
@@ -28,6 +28,7 @@ func (d *EnergyPlanDetail) Save() (err error) {
 	if d.EnergyPlanID == "" {
 		return fmt.Errorf("energyplandetail: save missing energyplanid")
 	}
+
 	ctx := context.Background()
 	var epd EnergyPlanDetail
 	if epd, err = gorm.G[EnergyPlanDetail](DB()).Where("energy_plan_id = ?", d.EnergyPlanID).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {

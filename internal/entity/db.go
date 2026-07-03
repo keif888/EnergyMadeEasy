@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"sync"
@@ -36,7 +37,7 @@ func Init(dbn string) error {
 
 func openDatabase() {
 	if dbName == "" {
-		dbName = "file::memory:?cache=shared"
+		dbName = "file::memory:?cache=shared&_busy_timeout=5000&_foreign_keys=on"
 	}
 	var err error
 	newLogger := logger.New(
@@ -88,8 +89,6 @@ func MigrateDatabase() (err error) {
 		return err
 	} else if err = createStructure(&PaymentOption{}); err != nil {
 		return err
-	} else if err = createStructure(&PlanDistributor{}); err != nil {
-		return err
 	} else if err = createStructure(&IncludedPostcode{}); err != nil {
 		return err
 	} else if err = createStructure(&ExcludedPostcode{}); err != nil {
@@ -115,7 +114,7 @@ func MigrateDatabase() (err error) {
 	} else if err = createStructure(&TimeVaryingTariff{}); err != nil {
 		return err
 	}
-	return nil
+	return populateEnums()
 }
 
 func createStructure(table interface{}) error {
@@ -124,6 +123,32 @@ func createStructure(table interface{}) error {
 		emelog.Log.Errorln(err.Error())
 		return err
 	}
+	return nil
+}
+
+func populateEnums() (err error) {
+	ctx := context.Background()
+
+	count, err := gorm.G[Day](DB()).Count(ctx, "day_name")
+	if count == 0 {
+		days := []Day{}
+		days = append(days, Day{Model: Model{ID: "SUN"}, DayName: "Sunday"})
+		days = append(days, Day{Model: Model{ID: "MON"}, DayName: "Monday"})
+		days = append(days, Day{Model: Model{ID: "TUE"}, DayName: "Tuesday"})
+		days = append(days, Day{Model: Model{ID: "WED"}, DayName: "Wednesday"})
+		days = append(days, Day{Model: Model{ID: "THU"}, DayName: "Thursday"})
+		days = append(days, Day{Model: Model{ID: "FRI"}, DayName: "Friday"})
+		days = append(days, Day{Model: Model{ID: "SAT"}, DayName: "Saturday"})
+		days = append(days, Day{Model: Model{ID: "PUBLIC_HOLIDAYS"}, DayName: "Public Holidays"})
+
+		if err = gorm.G[Day](DB()).CreateInBatches(ctx, &days, 8); err != nil {
+			emelog.Log.Error("populateenums: unable to populate Day")
+			return
+		}
+	} else if count != 8 {
+		return fmt.Errorf("days table requires 8 records has", count)
+	}
+
 	return nil
 }
 

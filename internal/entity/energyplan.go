@@ -36,7 +36,7 @@ type EnergyPlan struct {
 	PricingUri        *string            `gorm:"size:2000;"`
 	BundleUri         *string            `gorm:"size:2000;"`
 	CustomerType      *string            `gorm:"size:12;"` // RESIDENTIAL, BUSINESS
-	Distributors      []Distributor      `gorm:"many2many:plans_distributors;foreignKey:ID;joinForeignKey:EnergyPlanID;References:ID;joinReferences:DistributorID"`
+	Distributors      []Distributor      `gorm:"many2many:plan_distributors"`
 	IncludedPostcodes []IncludedPostcode `gorm:"foreignKey:EnergyPlanID"`
 	ExcludedPostcodes []ExcludedPostcode `gorm:"foreignKey:EnergyPlanID"`
 	CreatedAt         time.Time          `deepcopier:"skip"`

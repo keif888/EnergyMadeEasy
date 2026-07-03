@@ -16,11 +16,11 @@ type EnergyPlanContractFull struct {
 	OnExpiryDescription      *string             `json:"onExpiryDescription"`
 	PaymentOptions           []PaymentOption     `gorm:"many2many:plancontract_payopts;"`
 	GreenPercentage          *string             `json:"greenPercentage"`
-	ControlledLoads          []ControlledLoad    `gorm:"foreignKey:EnergyPlanID" copier:"ControlledLoad"`
+	ControlledLoads          []ControlledLoad    `gorm:"foreignKey:EnergyPlanContractID" copier:"ControlledLoad"`
 	Incentives               []Incentive         `gorm:"many2many:plancontract_incentives;"`
 	Discounts                []Discount          `gorm:"many2many:plancontract_discounts;"`
-	GreenPowerCharges        []GreenPowerCharge  `gorm:"foreignKey:EnergyPlanID"`
-	Eligibility              []EligibilityRule   `gorm:"foreignKey:EnergyPlanID"`
+	GreenPowerCharges        []GreenPowerCharge  `gorm:"foreignKey:EnergyPlanContractID"`
+	Eligibility              []EligibilityRule   `gorm:"foreignKey:EnergyPlanContractID"`
 	Fees                     []Fee               `gorm:"many2many:plancontract_fees;"`
 	SolarFeedInTariffs       []SolarFeedInTariff `gorm:"many2many:plancontract_solartariffs;" copier:"SolarFeedInTariff"`
 	TariffPeriods            []TariffPeriod      `gorm:"many2many:plancontract_tariffperiods;" copier:"TariffPeriod"`
@@ -30,6 +30,7 @@ type EnergyPlanContractFull struct {
 	MeterTypes               []MeterType         `gorm:"many2many:plancontract_metertypes;"`
 	CoolingOffDays           int                 `json:"coolingOffDays"`
 	BillFrequencies          []BillFrequency     `gorm:"many2many:plancontract_billfrequencies;" copier:"BillFrequency"`
+	ContractType             string              `gorm:"size:15;"`
 }
 
 func (d *EnergyPlanContractFull) BeforeCreate(tx *gorm.DB) (err error) {
@@ -77,13 +78,13 @@ func (d *PaymentOption) BeforeCreate(tx *gorm.DB) (err error) {
 
 type ControlledLoad struct {
 	Model
-	DisplayName    string           `json:"displayName"`
-	RateBlockUType string           `json:"rateBlockUType"`
-	StartDate      *string          `json:"startDate"`
-	EndDate        *string          `json:"endDate"`
-	SingleRate     SingleRate       `gorm:"foreignKey:RateSourceID"`
-	TimeOfUseRates *[]TimeOfUseRate `gorm:"foreignKey:RateSourceID"`
-	EnergyPlanID   string
+	DisplayName          string           `json:"displayName"`
+	RateBlockUType       string           `json:"rateBlockUType"`
+	StartDate            *string          `json:"startDate"`
+	EndDate              *string          `json:"endDate"`
+	SingleRate           SingleRate       `gorm:"foreignKey:RateSourceID"`
+	TimeOfUseRates       *[]TimeOfUseRate `gorm:"foreignKey:RateSourceID"`
+	EnergyPlanContractID string
 }
 
 func (d *ControlledLoad) BeforeCreate(tx *gorm.DB) (err error) {
@@ -99,7 +100,7 @@ type SingleRate struct {
 	Description       *string `json:"description"`
 	DailySupplyCharge *string `json:"dailySupplyCharge"`
 	GeneralUnitPrice  *string `json:"generalUnitPrice"`
-	Rates             []Rate  `gorm:"foreignKey:SourceID"`
+	Rates             []Rate  `gorm:"polymorphicType:SourceField;polymorphicId:SourceID;polymorphicValue:SingleRate"`
 	Period            *string `json:"period"`
 	RateSourceID      string
 }
@@ -116,7 +117,7 @@ type TimeOfUseRate struct {
 	DisplayName       string      `json:"displayName"`
 	Description       *string     `json:"description"`
 	DailySupplyCharge *string     `json:"dailySupplyCharge"`
-	Rates             []Rate      `gorm:"foreignKey:SourceID"`
+	Rates             []Rate      `gorm:"polymorphicType:SourceField;polymorphicId:SourceID;polymorphicValue:TimeOfUseRate"`
 	Period            *string     `json:"period"`
 	TimeOfUses        []TimeOfUse `gorm:"foreignKey:SourceID" copier:"TimeOfUse"`
 	Type              string      `json:"type"`
@@ -150,9 +151,10 @@ func (d *TimeOfUse) BeforeCreate(tx *gorm.DB) (err error) {
 type Rate struct {
 	Model
 	UnitPrice   string  `json:"unitPrice"`
-	MeasureUnit *string `json:"measureUnit"`
+	MeasureUnit *string `gorm:"default:KWH;" json:"measureUnit"`
 	Volume      *int    `json:"volume"`
 	SourceID    string
+	SourceField string
 }
 
 func (d *Rate) BeforeCreate(tx *gorm.DB) (err error) {
@@ -169,7 +171,7 @@ type Day struct {
 
 func (d *Day) BeforeCreate(tx *gorm.DB) (err error) {
 	if d.ID == "" {
-		d.ID = dbid.DBID()
+		d.ID = d.DayName
 	}
 	return
 }
@@ -221,12 +223,12 @@ func (d *Discount) BeforeCreate(tx *gorm.DB) (err error) {
 
 type GreenPowerCharge struct {
 	Model
-	DisplayName  string  `json:"displayName"`
-	Description  *string `json:"description"`
-	Scheme       string  `json:"scheme"`
-	Type         string  `json:"type"`
-	Tiers        []Tier
-	EnergyPlanID string
+	DisplayName          string  `json:"displayName"`
+	Description          *string `json:"description"`
+	Scheme               string  `json:"scheme"`
+	Type                 string  `json:"type"`
+	Tiers                []Tier
+	EnergyPlanContractID string
 }
 
 func (d *GreenPowerCharge) BeforeCreate(tx *gorm.DB) (err error) {
@@ -253,10 +255,10 @@ func (d *Tier) BeforeCreate(tx *gorm.DB) (err error) {
 
 type EligibilityRule struct {
 	Model
-	Type         string `json:"type"`
-	Description  string `json:"description"`
-	Information  string `json:"information"`
-	EnergyPlanID string
+	Type                 string `json:"type"`
+	Description          string `json:"description"`
+	Information          string `json:"information"`
+	EnergyPlanContractID string
 }
 
 func (d *EligibilityRule) BeforeCreate(tx *gorm.DB) (err error) {
@@ -296,7 +298,7 @@ type SolarFeedInTariff struct {
 	Scheme                string  `json:"scheme"`
 	PayerType             string  `json:"payerType"`
 	TariffUType           string  `json:"tariffUType"`
-	SingleTariffRates     *[]Rate `gorm:"foreignKey:SourceID"`
+	SingleTariffRates     *[]Rate `gorm:"polymorphicType:SourceField;polymorphicId:SourceID;polymorphicValue:SolarFeedInTariff"`
 	SingleTariffPeriod    *string `json:"period"`
 	TimeVaryingTariffs    *[]TimeVaryingTariff
 }
@@ -315,7 +317,7 @@ type TimeVaryingTariff struct {
 	Model
 	Type                string          `json:"type"`
 	DisplayName         string          `json:"displayName"`
-	Rates               []Rate          `gorm:"foreignKey:SourceID"`
+	Rates               []Rate          `gorm:"polymorphicType:SourceField;polymorphicId:SourceID;polymorphicValue:TimeVaryingTariff"`
 	Period              string          `json:"period"`
 	TimeVariations      []TimeVariation `gorm:"many2many:timevaryingtariff_timevariations;"`
 	SolarFeedInTariffID string
@@ -345,7 +347,7 @@ func (d *TimeVariation) BeforeCreate(tx *gorm.DB) (err error) {
 type TariffPeriod struct {
 	Model
 	TariffPeriodHash         string                     `gorm:"uniqueIndex" json:"-"`
-	Type                     *string                    `json:"type"`
+	Type                     *string                    `gorm:"default:OTHER" json:"type"`
 	DisplayName              string                     `json:"displayName"`
 	StartDate                string                     `json:"startDate"`
 	EndDate                  string                     `json:"endDate"`
@@ -372,7 +374,7 @@ func (d *TariffPeriod) BeforeCreate(tx *gorm.DB) (err error) {
 type BandedDailySupplyCharge struct {
 	Model
 	UnitPrice      string `json:"unitPrice"`
-	MeasureUnit    string `json:"measureUnit"`
+	MeasureUnit    string `gorm:"default:DAYS" json:"measureUnit"`
 	Volume         int    `json:"volume"`
 	TariffPeriodID string
 }
@@ -389,7 +391,7 @@ type DemandCharge struct {
 	DisplayName       string `json:"displayName"`
 	Description       string `json:"description"`
 	Amount            string `json:"amount"`
-	MeasureUnit       string `json:"measureUnit"`
+	MeasureUnit       string `gorm:"default:KWH" json:"measureUnit"`
 	StartTime         string `json:"startTime"`
 	EndTime           string `json:"endTime"`
 	Days              []Day  `gorm:"many2many:demandcharge_days;"`

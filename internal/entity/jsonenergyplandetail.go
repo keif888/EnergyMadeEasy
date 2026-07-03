@@ -321,8 +321,8 @@ func (jep *JSONEnergyPlanDetailV3) PopulateEnergyPlan() (eplan *EnergyPlan, epde
 	return &ep, &epd, err
 }
 
-func PopulateEnergyPlanContract(jepcf *JSONEnergyPlanContractFull) (epcf EnergyPlanContractFull, err error) {
-	epcf = EnergyPlanContractFull{}
+func PopulateEnergyPlanContract(jepcf *JSONEnergyPlanContractFull) (epcf *EnergyPlanContractFull, err error) {
+	epcf = &EnergyPlanContractFull{}
 	err = copier.Copy(&epcf, jepcf)
 	if err != nil {
 		logger.Log.Errorln("jsonenergyplandetail: unable to copier base from energy contract")
