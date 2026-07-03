@@ -129,7 +129,7 @@ func createStructure(table interface{}) error {
 func populateEnums() (err error) {
 	ctx := context.Background()
 
-	count, err := gorm.G[Day](DB()).Count(ctx, "day_name")
+	count, err := gorm.G[Day](DB()).Count(ctx, "id")
 	if count == 0 {
 		days := []Day{}
 		days = append(days, Day{Model: Model{ID: "SUN"}, DayName: "Sunday"})
@@ -147,6 +147,23 @@ func populateEnums() (err error) {
 		}
 	} else if count != 8 {
 		return fmt.Errorf("days table requires 8 records has", count)
+	}
+
+	count, err = gorm.G[PaymentOption](DB()).Count(ctx, "id")
+	if count == 0 {
+		paymentOptions := []PaymentOption{}
+		paymentOptions = append(paymentOptions, PaymentOption{Model: Model{ID: "PAPER_BILL"}, PaymentOptionName: "Paper Bill"})
+		paymentOptions = append(paymentOptions, PaymentOption{Model: Model{ID: "CREDIT_CARD"}, PaymentOptionName: "Credit Card"})
+		paymentOptions = append(paymentOptions, PaymentOption{Model: Model{ID: "DIRECT_DEBIT"}, PaymentOptionName: "Direct Debit"})
+		paymentOptions = append(paymentOptions, PaymentOption{Model: Model{ID: "BPAY"}, PaymentOptionName: "BPay"})
+		paymentOptions = append(paymentOptions, PaymentOption{Model: Model{ID: "OTHER"}, PaymentOptionName: "Other"})
+
+		if err = gorm.G[PaymentOption](DB()).CreateInBatches(ctx, &paymentOptions, 8); err != nil {
+			emelog.Log.Error("populateenums: unable to populate PaymentOption")
+			return
+		}
+	} else if count != 5 {
+		return fmt.Errorf("payment_options table requires 5 records has", count)
 	}
 
 	return nil

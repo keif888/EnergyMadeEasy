@@ -1,7 +1,6 @@
 package entity
 
 import (
-	"github.com/keif888/eme/internal/dbid"
 	"gorm.io/gorm"
 )
 
@@ -12,7 +11,7 @@ type Distributor struct {
 
 func (d *Distributor) BeforeCreate(tx *gorm.DB) (err error) {
 	if d.ID == "" {
-		d.ID = dbid.DBID()
+		d.ID = d.DistributorName
 	}
 	return
 }

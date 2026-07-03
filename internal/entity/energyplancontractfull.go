@@ -1,7 +1,11 @@
 package entity
 
 import (
+	"context"
+	"errors"
+
 	"github.com/keif888/eme/internal/dbid"
+	"github.com/keif888/eme/internal/logger"
 	"gorm.io/gorm"
 )
 
@@ -47,7 +51,7 @@ type MeterType struct {
 
 func (d *MeterType) BeforeCreate(tx *gorm.DB) (err error) {
 	if d.ID == "" {
-		d.ID = dbid.DBID()
+		d.ID = d.MeterTypeName
 	}
 	return
 }
@@ -59,7 +63,7 @@ type BillFrequency struct {
 
 func (d *BillFrequency) BeforeCreate(tx *gorm.DB) (err error) {
 	if d.ID == "" {
-		d.ID = dbid.DBID()
+		d.ID = d.BillFrequencyName
 	}
 	return
 }
@@ -71,7 +75,7 @@ type PaymentOption struct {
 
 func (d *PaymentOption) BeforeCreate(tx *gorm.DB) (err error) {
 	if d.ID == "" {
-		d.ID = dbid.DBID()
+		d.ID = d.PaymentOptionName
 	}
 	return
 }
@@ -186,11 +190,19 @@ type Incentive struct {
 }
 
 func (d *Incentive) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.ID == "" {
-		d.ID = dbid.DBID()
-	}
 	if d.IncentiveHash == "" {
 		d.IncentiveHash = dbid.DBHash(d)
+	}
+	if d.ID == "" {
+		ctx := context.Background()
+		if found, err := gorm.G[Incentive](DB()).Where("incentive_hash = ?", d.IncentiveHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			logger.Log.Error("incentive: before create error ", err)
+			return err
+		} else if errors.Is(err, gorm.ErrRecordNotFound) {
+			d.ID = dbid.DBID()
+		} else {
+			d.ID = found.ID
+		}
 	}
 	return
 }
@@ -212,11 +224,19 @@ type Discount struct {
 }
 
 func (d *Discount) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.ID == "" {
-		d.ID = dbid.DBID()
-	}
 	if d.DiscountHash == "" {
 		d.DiscountHash = dbid.DBHash(d)
+	}
+	if d.ID == "" {
+		ctx := context.Background()
+		if found, err := gorm.G[Discount](DB()).Where("discount_hash = ?", d.DiscountHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			logger.Log.Error("discount: before create error ", err)
+			return err
+		} else if errors.Is(err, gorm.ErrRecordNotFound) {
+			d.ID = dbid.DBID()
+		} else {
+			d.ID = found.ID
+		}
 	}
 	return
 }
@@ -279,11 +299,19 @@ type Fee struct {
 }
 
 func (d *Fee) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.ID == "" {
-		d.ID = dbid.DBID()
-	}
 	if d.FeeHash == "" {
 		d.FeeHash = dbid.DBHash(d)
+	}
+	if d.ID == "" {
+		ctx := context.Background()
+		if found, err := gorm.G[Fee](DB()).Where("fee_hash = ?", d.FeeHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			logger.Log.Error("fee: before create error ", err)
+			return err
+		} else if errors.Is(err, gorm.ErrRecordNotFound) {
+			d.ID = dbid.DBID()
+		} else {
+			d.ID = found.ID
+		}
 	}
 	return
 }
@@ -304,11 +332,19 @@ type SolarFeedInTariff struct {
 }
 
 func (d *SolarFeedInTariff) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.ID == "" {
-		d.ID = dbid.DBID()
-	}
 	if d.SolarFeedInTariffHash == "" {
 		d.SolarFeedInTariffHash = dbid.DBHash(d)
+	}
+	if d.ID == "" {
+		ctx := context.Background()
+		if found, err := gorm.G[SolarFeedInTariff](DB()).Where("solar_feed_in_tariff_hash = ?", d.SolarFeedInTariffHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			logger.Log.Error("solarfeedintariff: before create error ", err)
+			return err
+		} else if errors.Is(err, gorm.ErrRecordNotFound) {
+			d.ID = dbid.DBID()
+		} else {
+			d.ID = found.ID
+		}
 	}
 	return
 }
@@ -362,11 +398,19 @@ type TariffPeriod struct {
 }
 
 func (d *TariffPeriod) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.ID == "" {
-		d.ID = dbid.DBID()
-	}
 	if d.TariffPeriodHash == "" {
 		d.TariffPeriodHash = dbid.DBHash(d)
+	}
+	if d.ID == "" {
+		ctx := context.Background()
+		if found, err := gorm.G[TariffPeriod](DB()).Where("tariff_period_hash = ?", d.TariffPeriodHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			logger.Log.Error("tariffperiod: before create error ", err)
+			return err
+		} else if errors.Is(err, gorm.ErrRecordNotFound) {
+			d.ID = dbid.DBID()
+		} else {
+			d.ID = found.ID
+		}
 	}
 	return
 }
