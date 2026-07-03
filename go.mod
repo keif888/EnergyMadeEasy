@@ -7,7 +7,8 @@ require (
 	github.com/libtnb/sqlite v1.1.2
 	github.com/matoous/go-nanoid/v2 v2.1.0
 	github.com/sirupsen/logrus v1.9.4
-	github.com/stretchr/testify v1.10.0
+	github.com/stretchr/testify v1.11.1
+	github.com/urfave/cli/v3 v3.10.1
 	gorm.io/gorm v1.31.2
 )
 
