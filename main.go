@@ -105,12 +105,6 @@ func main() {
 								Usage:    "The csv file containing consumption and usage information from enphase enlighten reports",
 								Required: true,
 							},
-							// &cli.IntFlag{
-							// 	Name:     "interval",
-							// 	Usage:    "The number of minutes between records",
-							// 	Required: false,
-							// 	Value:    30,
-							// },
 							&cli.BoolFlag{
 								Name:     "replace",
 								Usage:    "Will replace consumption data in the database",
@@ -131,6 +125,16 @@ func main() {
 							},
 						},
 						Action: commands.LoadEnphaseFile,
+					},
+				},
+			},
+			&cli.Command{
+				Name: "analyse",
+				Commands: []*cli.Command{
+					&cli.Command{
+						Name:   "rollup",
+						Usage:  "Rolls raw meter data up to hourly interval records",
+						Action: commands.RollupRawMeterData,
 					},
 				},
 			},

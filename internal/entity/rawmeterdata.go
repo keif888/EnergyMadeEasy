@@ -15,5 +15,4 @@ type RawMeterData struct {
 	Consumed   int       `gorm:"default:0"`
 	Produced   int       `gorm:"default:0"`
 	CreatedAt  time.Time `json:"-"`
-	UpdatedAt  time.Time `json:"-"`
 }
