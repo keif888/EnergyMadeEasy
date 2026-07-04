@@ -12,14 +12,14 @@ import (
 
 func LoadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
-	logger.Log.Infoln("Logging initiated with level", cmd.String("loglevel"))
+	logger.Log.Infoln("loadplansweb: Logging initiated with level", cmd.String("loglevel"))
 	providerString := strings.ToLower(cmd.String("provider"))
 	if !slices.Contains(entity.ProviderList, providerString) {
-		logger.Log.Errorf("Provider %s was not found in the provider list", cmd.String("provider"))
+		logger.Log.Errorf("loadplansweb: Provider %s was not found in the provider list", cmd.String("provider"))
 		return
 	}
 
-	logger.Log.Debugln("Create Database", cmd.String("database"))
+	logger.Log.Debugln("loadplansweb: Create Database", cmd.String("database"))
 	entity.Init(cmd.String("database"))
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
@@ -27,7 +27,7 @@ func LoadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	if err = entity.MigrateDatabase(); err != nil {
-		logger.Log.Error(err)
+		logger.Log.Errorf("loadplansweb: database table migration failed with %v", err)
 		return
 	}
 
@@ -39,7 +39,7 @@ func LoadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	for currentPage <= totalPages {
 		plans, err = entity.GetPlans(providerString, currentPage)
 		if err != nil {
-			logger.Log.Errorf("loadplansweb: failed to getplans %s", err)
+			logger.Log.Errorf("loadplansweb: failed to getplans %v", err)
 			return
 		}
 		totalPages = plans.Meta.TotalPages
@@ -47,11 +47,11 @@ func LoadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 		energyPlans := &entity.EnergyPlans{}
 		energyPlans, err = plans.PopulateEnergyPlans()
 		if err != nil {
-			logger.Log.Errorln("unable to populate plans", err)
+			logger.Log.Errorln("loadplansweb: unable to populate plans", err)
 			return
 		}
 		if energyPlans == nil {
-			logger.Log.Infof("loadplans: meta total records %d and processed %d records", plans.Meta.TotalRecords, 0)
+			logger.Log.Infof("loadplansweb: meta total records %d and processed %d records", plans.Meta.TotalRecords, 0)
 			return
 		}
 
@@ -60,12 +60,12 @@ func LoadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 			provider, err = entity.ProviderFirstOrCreate(plan.Brand, plan.BrandName)
 			plan.ProviderID = provider.ID
 			if err = plan.Save(); err != nil {
-				logger.Log.Error(err)
+				logger.Log.Errorln("loadplansweb: unable to save plan", err)
 				return
 			}
 			records++
 		}
-		logger.Log.Infof("loadplans: meta total records %d and processed %d records", plans.Meta.TotalRecords, records)
+		logger.Log.Infof("loadplansweb: meta total records %d and processed %d records", plans.Meta.TotalRecords, records)
 		currentPage++
 	}
 

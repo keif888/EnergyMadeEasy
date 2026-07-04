@@ -22,8 +22,8 @@ import (
 // where 0 is a uint
 func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
-	logger.Log.Infoln("Logging initiated with level", cmd.String("loglevel"))
-	logger.Log.Debugln("Create Database", cmd.String("database"))
+	logger.Log.Infoln("loadenphasefile: Logging initiated with level", cmd.String("loglevel"))
+	logger.Log.Debugln("loadenphasefile: Create Database", cmd.String("database"))
 	entity.Init(cmd.String("database"))
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
@@ -31,14 +31,14 @@ func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	if err = entity.MigrateDatabase(); err != nil {
-		logger.Log.Error(err)
+		logger.Log.Errorf("loadenphasefile: database table migration failed with %v", err)
 		return
 	}
 
 	if cmd.Bool("replace") {
 		rows := 0
 		if rows, err = gorm.G[entity.RawMeterData](entity.DB()).Where("record_time IS NOT NULL").Delete(ctx); err != nil {
-			logger.Log.Errorf("loadenphasefile: failed to delete raw meter data %s", err)
+			logger.Log.Errorf("loadenphasefile: failed to delete raw meter data %v", err)
 			return
 		}
 		logger.Log.Infof("loadenphasefile: removed %d records due to replace", rows)

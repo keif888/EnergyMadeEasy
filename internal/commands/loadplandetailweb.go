@@ -13,14 +13,14 @@ import (
 
 func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
-	logger.Log.Infoln("Logging initiated with level", cmd.String("loglevel"))
+	logger.Log.Infoln("loadplandetailweb: Logging initiated with level", cmd.String("loglevel"))
 	providerString := strings.ToLower(cmd.String("provider"))
 	if !slices.Contains(entity.ProviderList, providerString) {
-		logger.Log.Errorf("Provider %s was not found in the provider list", cmd.String("provider"))
+		logger.Log.Errorf("loadplandetailweb: Provider %s was not found in the provider list", cmd.String("provider"))
 		return
 	}
 
-	logger.Log.Debugln("Create Database", cmd.String("database"))
+	logger.Log.Debugln("loadplandetailweb: Create Database", cmd.String("database"))
 	entity.Init(cmd.String("database"))
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
@@ -28,7 +28,7 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	if err = entity.MigrateDatabase(); err != nil {
-		logger.Log.Error(err)
+		logger.Log.Errorf("loadplandetailweb: database table migration failed with %v", err)
 		return
 	}
 

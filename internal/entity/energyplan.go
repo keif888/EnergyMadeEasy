@@ -55,7 +55,7 @@ func (d *EnergyPlan) BeforeCreate(tx *gorm.DB) (err error) {
 func (d *EnergyPlan) Save() (err error) {
 	err = nil
 	if d.PlanID == "" {
-		return fmt.Errorf("energyplan: save missing planid")
+		return fmt.Errorf("save: save missing planid")
 	}
 	ctx := context.Background()
 	var ep EnergyPlan
@@ -65,7 +65,7 @@ func (d *EnergyPlan) Save() (err error) {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		err = gorm.G[EnergyPlan](DB()).Create(ctx, d)
 		if err != nil {
-			logger.Log.Errorln("unable to create plan", err)
+			logger.Log.Errorln("save: unable to create plan", err)
 			return
 		}
 	} else {

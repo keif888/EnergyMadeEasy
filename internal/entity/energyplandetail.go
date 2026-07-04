@@ -37,7 +37,7 @@ func (d *EnergyPlanDetail) Save() (err error) {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		err = gorm.G[EnergyPlanDetail](DB()).Create(ctx, d)
 		if err != nil {
-			logger.Log.Errorln("unable to create energyplandetail", err)
+			logger.Log.Errorln("save: unable to create energyplandetail", err)
 			return
 		}
 	} else {

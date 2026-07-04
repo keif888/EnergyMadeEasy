@@ -13,8 +13,8 @@ import (
 // RollupRawMeterData rolls the data in the raw meter data up to hourly intervals
 func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
-	logger.Log.Infoln("Logging initiated with level", cmd.String("loglevel"))
-	logger.Log.Debugln("Create Database", cmd.String("database"))
+	logger.Log.Infoln("rolluprawmeterdata: logging initiated with level", cmd.String("loglevel"))
+	logger.Log.Debugln("rolluprawmeterdata: create database", cmd.String("database"))
 	entity.Init(cmd.String("database"))
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
@@ -22,7 +22,7 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	if err = entity.MigrateDatabase(); err != nil {
-		logger.Log.Error(err)
+		logger.Log.Errorf("rolluprawmeterdata: database table migration failed with %v", err)
 		return
 	}
 

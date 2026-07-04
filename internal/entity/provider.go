@@ -34,7 +34,7 @@ func ProviderFirstOrCreate(brand string, brandName string) (provider Provider, e
 	ctx := context.Background()
 	provider, err = gorm.G[Provider](DB()).Where("provider_brand_id = ?", brand).First(ctx)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		logger.Log.Errorf("get %s failed with %s", brand, err.Error())
+		logger.Log.Errorf("provider: get %s failed with %v", brand, err)
 		return
 	}
 
@@ -46,8 +46,7 @@ func ProviderFirstOrCreate(brand string, brandName string) (provider Provider, e
 		}
 		err = gorm.G[Provider](DB()).Create(ctx, &provider)
 		if err != nil {
-			logger.Log.Errorln("insert to provider failed")
-			logger.Log.Errorln(err.Error())
+			logger.Log.Errorf("provider: insert to provider failed %v", err)
 			return
 		}
 	}
