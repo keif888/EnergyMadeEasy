@@ -136,6 +136,24 @@ func main() {
 						Usage:  "Rolls raw meter data up to hourly interval records",
 						Action: commands.RollupRawMeterData,
 					},
+					&cli.Command{
+						Name:  "plancost",
+						Usage: "Calculates what the bill would be for matching plans based on last 12 months data in rollup",
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "postcode",
+								Usage:    "The postcode to filter plans against",
+								Required: true,
+							},
+							&cli.BoolFlag{
+								Name:     "business",
+								Usage:    "Filter for Business plan",
+								Required: false,
+								Value:    false,
+							},
+						},
+						Action: commands.CalcPlanCost,
+					},
 				},
 			},
 		},
