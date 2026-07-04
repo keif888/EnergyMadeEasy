@@ -39,8 +39,8 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	// Gorm joins just don't work for joined tables with many child records.
 	// This is the workaround.
 	var plans []entity.EnergyPlan
-	if plans, err = gorm.G[entity.EnergyPlan](entity.DB().Debug()).
-		Where("id in (?)", entity.DB().Debug().Model(&entity.IncludedPostcode{}).
+	if plans, err = gorm.G[entity.EnergyPlan](entity.DB()).
+		Where("id in (?)", entity.DB().Model(&entity.IncludedPostcode{}).
 			Select("energy_plan_id").
 			Where("postcode = ?", cmd.String("postcode"))).
 		Where("brand = ? and customer_type = ?", providerString, customerType).Find(ctx); err != nil {
