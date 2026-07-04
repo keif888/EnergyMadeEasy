@@ -2,10 +2,13 @@ package entity
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
 	"os"
 	"time"
 
 	"github.com/jinzhu/copier"
+	"github.com/keif888/eme/internal/helpers"
 	"github.com/keif888/eme/internal/logger"
 )
 
@@ -421,4 +424,45 @@ func PopulateEnergyPlanContract(jepcf *JSONEnergyPlanContractFull) (epcf *Energy
 	}
 
 	return epcf, nil
+}
+
+func GetPlan(provider string, planID string) (plan JSONEnergyPlanDetailV3, err error) {
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+	}
+	url := helpers.BuildEMEUrl(provider, false, 0, 0, planID)
+
+	var req *http.Request
+	req, err = http.NewRequest("GET", url, nil)
+	if err != nil {
+		logger.Log.Errorf("getplan: failed to setup request: %v\n", err)
+		return
+	}
+	req.Header.Add("x-v", "3")
+	req.Header.Add("x-min-v", "1")
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("Accept", "application/json")
+	req.Header.Add("Accept-Encoding", "gzip")
+
+	resp, err := client.Do(req)
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		logger.Log.Errorf("getplan: received bad status code: %d\n", resp.StatusCode)
+		return
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		logger.Log.Errorf("getplan: failed to read response body: %v\n", err)
+		return
+	}
+
+	plan = JSONEnergyPlanDetailV3{}
+	err = json.Unmarshal(body, &plan)
+	if err != nil {
+		logger.Log.Errorf("getplan: failed to unmarshal body: %v\n", err)
+		return
+	}
+	return
 }

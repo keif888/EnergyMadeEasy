@@ -2,10 +2,14 @@ package entity
 
 import (
 	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"time"
 
 	"github.com/jinzhu/copier"
+	"github.com/keif888/eme/internal/helpers"
 	"github.com/keif888/eme/internal/logger"
 )
 
@@ -112,4 +116,52 @@ func (jep *JSONEnergyPlans) PopulateEnergyPlans() (eps *EnergyPlans, err error) 
 	}
 
 	return &eplans, nil
+}
+
+func GetPlans(provider string, page int) (plans JSONEnergyPlans, err error) {
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+	}
+	url := helpers.BuildEMEUrl(provider, true, page, 400, "")
+
+	var req *http.Request
+	req, err = http.NewRequest("GET", url, nil)
+	if err != nil {
+		logger.Log.Errorf("getplans: failed to setup request: %v\n", err)
+		return
+	}
+	req.Header.Add("x-v", "1")
+	req.Header.Add("x-min-v", "1")
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("Accept", "application/json")
+	req.Header.Add("Accept-Encoding", "gzip")
+
+	resp, err := client.Do(req)
+	defer resp.Body.Close()
+
+	logger.Log.Debugf("getplans: resp = %+v", resp)
+
+	if resp.StatusCode != http.StatusOK {
+		logger.Log.Errorf("getplans: received bad status code: %d\n", resp.StatusCode)
+		return
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		logger.Log.Errorf("getplans: failed to read response body: %v\n", err)
+		return
+	}
+
+	if body == nil {
+		logger.Log.Errorf("getplans: body was nil")
+		return plans, fmt.Errorf("getplans: body was nil after get")
+	}
+
+	plans = JSONEnergyPlans{}
+	err = json.Unmarshal(body, &plans)
+	if err != nil {
+		logger.Log.Errorf("getplans: failed to unmarshal body: %v\n", err)
+		return
+	}
+	return
 }

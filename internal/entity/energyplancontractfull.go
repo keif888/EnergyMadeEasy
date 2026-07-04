@@ -86,7 +86,7 @@ type ControlledLoad struct {
 	RateBlockUType       string           `json:"rateBlockUType"`
 	StartDate            *string          `json:"startDate"`
 	EndDate              *string          `json:"endDate"`
-	SingleRate           SingleRate       `gorm:"foreignKey:RateSourceID"`
+	SingleRate           *SingleRate      `gorm:"foreignKey:RateSourceID"`
 	TimeOfUseRates       *[]TimeOfUseRate `gorm:"foreignKey:RateSourceID"`
 	EnergyPlanContractID string
 }
