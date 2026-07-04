@@ -96,6 +96,42 @@ func main() {
 						},
 						Action: commands.LoadPlansFile,
 					},
+					&cli.Command{
+						Name:  "enphase",
+						Usage: "Loads enphase csv report data into the database",
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "input",
+								Usage:    "The csv file containing consumption and usage information from enphase enlighten reports",
+								Required: true,
+							},
+							// &cli.IntFlag{
+							// 	Name:     "interval",
+							// 	Usage:    "The number of minutes between records",
+							// 	Required: false,
+							// 	Value:    30,
+							// },
+							&cli.BoolFlag{
+								Name:     "replace",
+								Usage:    "Will replace consumption data in the database",
+								Required: false,
+								Value:    false,
+							},
+							&cli.BoolFlag{
+								Name:     "noheader",
+								Usage:    "Set if the data is missing the header record",
+								Required: false,
+								Value:    false,
+							},
+							&cli.IntFlag{
+								Name:     "maxerrors",
+								Usage:    "The maximum number of csv parsing errors allowed",
+								Required: false,
+								Value:    10,
+							},
+						},
+						Action: commands.LoadEnphaseFile,
+					},
 				},
 			},
 		},

@@ -113,6 +113,10 @@ func MigrateDatabase() (err error) {
 		return err
 	} else if err = createStructure(&TimeVaryingTariff{}); err != nil {
 		return err
+	} else if err = createStructure(&RawMeterData{}); err != nil {
+		return err
+	} else if err = createStructure(&HourlyMeterData{}); err != nil {
+		return err
 	}
 	return populateEnums()
 }
