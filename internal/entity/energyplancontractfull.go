@@ -1,11 +1,7 @@
 package entity
 
 import (
-	"context"
-	"errors"
-
 	"github.com/keif888/eme/internal/dbid"
-	"github.com/keif888/eme/internal/logger"
 	"gorm.io/gorm"
 )
 
@@ -182,34 +178,21 @@ func (d *Day) BeforeCreate(tx *gorm.DB) (err error) {
 
 type Incentive struct {
 	Model
-	IncentiveHash string  `gorm:"uniqueIndex" json:"-"`
-	DisplayName   string  `json:"displayName"`
-	Description   string  `json:"description"`
-	Category      string  `json:"category"`
-	Eligibility   *string `json:"eligibility"`
+	DisplayName string  `json:"displayName"`
+	Description string  `json:"description"`
+	Category    string  `json:"category"`
+	Eligibility *string `json:"eligibility"`
 }
 
 func (d *Incentive) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.IncentiveHash == "" {
-		d.IncentiveHash = dbid.DBHash(d)
-	}
 	if d.ID == "" {
-		ctx := context.Background()
-		if found, err := gorm.G[Incentive](DB()).Where("incentive_hash = ?", d.IncentiveHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			logger.Log.Error("incentive: before create error ", err)
-			return err
-		} else if errors.Is(err, gorm.ErrRecordNotFound) {
-			d.ID = dbid.DBID()
-		} else {
-			d.ID = found.ID
-		}
+		d.ID = dbid.DBID()
 	}
 	return
 }
 
 type Discount struct {
 	Model
-	DiscountHash                    string  `gorm:"uniqueIndex" json:"-"`
 	DisplayName                     string  `json:"displayName"`
 	Description                     string  `json:"description"`
 	Type                            string  `json:"type"`
@@ -224,19 +207,8 @@ type Discount struct {
 }
 
 func (d *Discount) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.DiscountHash == "" {
-		d.DiscountHash = dbid.DBHash(d)
-	}
 	if d.ID == "" {
-		ctx := context.Background()
-		if found, err := gorm.G[Discount](DB()).Where("discount_hash = ?", d.DiscountHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			logger.Log.Error("discount: before create error ", err)
-			return err
-		} else if errors.Is(err, gorm.ErrRecordNotFound) {
-			d.ID = dbid.DBID()
-		} else {
-			d.ID = found.ID
-		}
+		d.ID = dbid.DBID()
 	}
 	return
 }
@@ -290,7 +262,6 @@ func (d *EligibilityRule) BeforeCreate(tx *gorm.DB) (err error) {
 
 type Fee struct {
 	Model
-	FeeHash     string  `gorm:"uniqueIndex" json:"-"`
 	Type        string  `json:"type"`
 	Term        string  `json:"term"`
 	Amount      *string `json:"amount"`
@@ -299,52 +270,29 @@ type Fee struct {
 }
 
 func (d *Fee) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.FeeHash == "" {
-		d.FeeHash = dbid.DBHash(d)
-	}
 	if d.ID == "" {
-		ctx := context.Background()
-		if found, err := gorm.G[Fee](DB()).Where("fee_hash = ?", d.FeeHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			logger.Log.Error("fee: before create error ", err)
-			return err
-		} else if errors.Is(err, gorm.ErrRecordNotFound) {
-			d.ID = dbid.DBID()
-		} else {
-			d.ID = found.ID
-		}
+		d.ID = dbid.DBID()
 	}
 	return
 }
 
 type SolarFeedInTariff struct {
 	Model
-	SolarFeedInTariffHash string  `gorm:"uniqueIndex" json:"-"`
-	DisplayName           string  `json:"displayName"`
-	Description           string  `json:"description"`
-	StartDate             *string `json:"startDate"`
-	EndDate               *string `json:"endDate"`
-	Scheme                string  `json:"scheme"`
-	PayerType             string  `json:"payerType"`
-	TariffUType           string  `json:"tariffUType"`
-	SingleTariffRates     *[]Rate `gorm:"polymorphicType:SourceField;polymorphicId:SourceID;polymorphicValue:SolarFeedInTariff"`
-	SingleTariffPeriod    *string `json:"period"`
-	TimeVaryingTariffs    *[]TimeVaryingTariff
+	DisplayName        string  `json:"displayName"`
+	Description        string  `json:"description"`
+	StartDate          *string `json:"startDate"`
+	EndDate            *string `json:"endDate"`
+	Scheme             string  `json:"scheme"`
+	PayerType          string  `json:"payerType"`
+	TariffUType        string  `json:"tariffUType"`
+	SingleTariffRates  *[]Rate `gorm:"polymorphicType:SourceField;polymorphicId:SourceID;polymorphicValue:SolarFeedInTariff"`
+	SingleTariffPeriod *string `json:"period"`
+	TimeVaryingTariffs *[]TimeVaryingTariff
 }
 
 func (d *SolarFeedInTariff) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.SolarFeedInTariffHash == "" {
-		d.SolarFeedInTariffHash = dbid.DBHash(d)
-	}
 	if d.ID == "" {
-		ctx := context.Background()
-		if found, err := gorm.G[SolarFeedInTariff](DB()).Where("solar_feed_in_tariff_hash = ?", d.SolarFeedInTariffHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			logger.Log.Error("solarfeedintariff: before create error ", err)
-			return err
-		} else if errors.Is(err, gorm.ErrRecordNotFound) {
-			d.ID = dbid.DBID()
-		} else {
-			d.ID = found.ID
-		}
+		d.ID = dbid.DBID()
 	}
 	return
 }
@@ -382,7 +330,6 @@ func (d *TimeVariation) BeforeCreate(tx *gorm.DB) (err error) {
 
 type TariffPeriod struct {
 	Model
-	TariffPeriodHash         string                     `gorm:"uniqueIndex" json:"-"`
 	Type                     *string                    `gorm:"default:OTHER" json:"type"`
 	DisplayName              string                     `json:"displayName"`
 	StartDate                string                     `json:"startDate"`
@@ -398,19 +345,8 @@ type TariffPeriod struct {
 }
 
 func (d *TariffPeriod) BeforeCreate(tx *gorm.DB) (err error) {
-	if d.TariffPeriodHash == "" {
-		d.TariffPeriodHash = dbid.DBHash(d)
-	}
 	if d.ID == "" {
-		ctx := context.Background()
-		if found, err := gorm.G[TariffPeriod](DB()).Where("tariff_period_hash = ?", d.TariffPeriodHash).First(ctx); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			logger.Log.Error("tariffperiod: before create error ", err)
-			return err
-		} else if errors.Is(err, gorm.ErrRecordNotFound) {
-			d.ID = dbid.DBID()
-		} else {
-			d.ID = found.ID
-		}
+		d.ID = dbid.DBID()
 	}
 	return
 }
