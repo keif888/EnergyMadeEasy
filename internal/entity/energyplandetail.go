@@ -47,6 +47,9 @@ func (d *EnergyPlanDetail) Save() (err error) {
 			if _, err = gorm.G[EnergyPlanDetail](DB()).Select(clause.Associations).Where("energy_plan_id = ?", d.EnergyPlanID).Delete(ctx); err != nil {
 				logger.Log.Errorln("save: unable to delete existing energy_plan_detail", d.EnergyPlanID, err)
 				return err
+			} else if _, err = gorm.G[EnergyPlanContractFull](DB()).Select(clause.Associations).Where("energy_plan_id = ?", d.EnergyPlanID).Delete(ctx); err != nil {
+				logger.Log.Errorln("save: unable to delete existing energy_plan_contract_full", d.EnergyPlanID, err)
+				return err
 			}
 			if err = gorm.G[EnergyPlanDetail](DB()).Create(ctx, d); err != nil {
 				logger.Log.Errorln("save: unable to create (as update) energyplandetail", err)
