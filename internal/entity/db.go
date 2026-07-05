@@ -117,6 +117,8 @@ func MigrateDatabase() (err error) {
 		return err
 	} else if err = createStructure(&HourlyMeterData{}); err != nil {
 		return err
+	} else if err = createStructure(&WeekdayMeterData{}); err != nil {
+		return err
 	}
 	return populateEnums()
 }

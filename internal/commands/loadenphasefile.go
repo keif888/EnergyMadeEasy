@@ -80,6 +80,8 @@ func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 			var recordTime time.Time
 			produced := int64(0)
 			consumed := int64(0)
+			exported := int64(0)
+			imported := int64(0)
 			if recordTime, err = time.Parse("01/02/2006 15:04", row[0]); err != nil { // MM/DD/YYYY HH:MM
 				logger.Log.Warnf("loadenphasefile: unable to parse %s into time for record %d with error %v", row[0], rowNumber, err)
 				errorCount++
@@ -89,8 +91,14 @@ func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 			} else if consumed, err = strconv.ParseInt(row[2], 10, 32); err != nil {
 				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[2], rowNumber, err)
 				errorCount++
+			} else if exported, err = strconv.ParseInt(row[3], 10, 32); err != nil {
+				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[3], rowNumber, err)
+				errorCount++
+			} else if imported, err = strconv.ParseInt(row[4], 10, 32); err != nil {
+				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[4], rowNumber, err)
+				errorCount++
 			} else {
-				data = append(data, entity.RawMeterData{RecordTime: recordTime, Interval: interval, Consumed: int(consumed), Produced: int(produced)})
+				data = append(data, entity.RawMeterData{RecordTime: recordTime, Interval: interval, Consumed: int(consumed), Produced: int(produced), Imported: int(imported), Exported: int(exported)})
 			}
 		}
 		if errorCount > maxErrors {

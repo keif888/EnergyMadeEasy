@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/keif888/eme/internal/entity"
 	"github.com/keif888/eme/internal/logger"
@@ -28,27 +29,94 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 
 	rows := 0
 	if rows, err = gorm.G[entity.HourlyMeterData](entity.DB()).Where("record_time IS NOT NULL").Delete(ctx); err != nil {
-		logger.Log.Errorf("rolluprawmeterdata: failed to delete raw meter data %v", err)
+		logger.Log.Errorf("rolluprawmeterdata: failed to delete hourly meter data %v", err)
 		return
 	}
 	logger.Log.Infof("rolluprawmeterdata: removed %d records prior to rollup", rows)
 
-	if err = gorm.G[any](entity.DB()).Exec(context.Background(), `INSERT INTO hourly_meter_data (record_time, consumed, produced, demand) SELECT strftime('%F %H:00', record_time), SUM(consumed), SUM(produced), CASE WHEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) > MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) THEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) ELSE MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) END * 2 FROM raw_meter_data GROUP BY strftime('%F %H:00', record_time)`); err != nil {
-		logger.Log.Errorf("rolluprawmeterdata: failed to rollup raw meter data %v", err)
+	if rows, err = gorm.G[entity.WeekdayMeterData](entity.DB()).Where("day IS NOT NULL").Delete(ctx); err != nil {
+		logger.Log.Errorf("rolluprawmeterdata: failed to delete weekday meter data %v", err)
+		return
+	}
+	logger.Log.Infof("rolluprawmeterdata: removed %d records prior to rollup", rows)
+
+	var newestDate time.Time
+	newestDateStr := ""
+
+	if err = gorm.G[entity.RawMeterData](entity.DB()).Select("MAX(record_time)").Row(ctx).Scan(&newestDateStr); err != nil {
+		logger.Log.Errorf("rolluprawmeterdata: get max record time failed with %v", err)
+		return
+	}
+
+	if newestDate, err = time.Parse("2006-01-02 15:04:05-07:00", newestDateStr); err != nil {
+		logger.Log.Errorf("rolluprawmeterdata: unable to parse date %s with %v", newestDateStr, err)
+		return
+	}
+
+	startDate := newestDate.AddDate(0, 0, cmd.Int("days")*-1)
+
+	if err = gorm.G[any](entity.DB()).
+		Exec(ctx, `INSERT INTO hourly_meter_data (record_time, consumed, produced, exported, imported, demand) 
+				SELECT strftime('%F %H:00', record_time)
+				, SUM(consumed), SUM(produced), SUM(exported), SUM(imported)
+				, CASE 
+					WHEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) > MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) 
+					THEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) 
+					ELSE MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) 
+					END * 2 
+				FROM raw_meter_data 
+				WHERE record_time > ? 
+				GROUP BY strftime('%F %H:00', record_time)`, startDate); err != nil {
+		logger.Log.Errorf("rolluprawmeterdata: failed to rollup raw meter data into hourly meter data %v", err)
+		return
+	}
+
+	if err = gorm.G[any](entity.DB()).
+		Exec(ctx, `INSERT INTO weekday_meter_data (day, hour, consumed, produced, exported, imported, demand, days) 
+SELECT CASE strftime('%w', record_time) 
+		WHEN '0' THEN 'SUN'
+		WHEN '1' THEN 'MON'
+		WHEN '2' THEN 'TUE'
+		WHEN '3' THEN 'WED'
+		WHEN '4' THEN 'THU'
+		WHEN '5' THEN 'FRI'
+		WHEN '6' THEN 'SAT'
+		ELSE 'ALL'
+		END
+				, strftime('%H:00', record_time)
+				, SUM(consumed)
+				, SUM(produced)
+				, SUM(exported)
+				, SUM(imported)
+				, CASE 
+					WHEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) > MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) 
+					THEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) 
+					ELSE MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) 
+					END * 2 
+				,  COUNT(DISTINCT strftime('%F', record_time))
+				FROM raw_meter_data 
+				WHERE record_time > ? 
+				GROUP BY strftime('%w %H:00', record_time)`, startDate); err != nil {
+		logger.Log.Errorf("rolluprawmeterdata: failed to rollup raw meter data into weekday meter data %v", err)
 		return
 	}
 
 	var hourlyCount int64
+	var weekdayCount int64
 	var rawCount int64
-	if hourlyCount, err = gorm.G[entity.HourlyMeterData](entity.DB()).Where("record_time IS NOT NULL").Count(context.Background(), "record_time"); err != nil {
+	if hourlyCount, err = gorm.G[entity.HourlyMeterData](entity.DB()).Where("record_time IS NOT NULL").Count(ctx, "record_time"); err != nil {
 		logger.Log.Errorf("rolluprawmeterdata: failed to count hourly meter data %v", err)
 		return
 	}
-	if rawCount, err = gorm.G[entity.RawMeterData](entity.DB()).Where("record_time IS NOT NULL").Count(context.Background(), "record_time"); err != nil {
+	if weekdayCount, err = gorm.G[entity.WeekdayMeterData](entity.DB()).Where("day IS NOT NULL").Count(ctx, "day"); err != nil {
+		logger.Log.Errorf("rolluprawmeterdata: failed to count weekday meter data %v", err)
+		return
+	}
+	if rawCount, err = gorm.G[entity.RawMeterData](entity.DB()).Where("record_time IS NOT NULL").Count(ctx, "record_time"); err != nil {
 		logger.Log.Errorf("rolluprawmeterdata: failed to count raw meter data %v", err)
 		return
 	}
 
-	logger.Log.Infof("rolluprawmeterdata: rolled %d records to %d records", rawCount, hourlyCount)
+	logger.Log.Infof("rolluprawmeterdata: rolled %d records to %d hourly records and %d weekday records", rawCount, hourlyCount, weekdayCount)
 	return nil
 }

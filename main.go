@@ -132,8 +132,16 @@ func main() {
 				Name: "analyse",
 				Commands: []*cli.Command{
 					&cli.Command{
-						Name:   "rollup",
-						Usage:  "Rolls raw meter data up to hourly interval records",
+						Name:  "rollup",
+						Usage: "Rolls raw meter data up to hourly interval records",
+						Flags: []cli.Flag{
+							&cli.IntFlag{
+								Name:     "days",
+								Usage:    "The maximum period of days of data to rollup from the newest record backwards",
+								Required: false,
+								Value:    365,
+							},
+						},
 						Action: commands.RollupRawMeterData,
 					},
 					&cli.Command{
