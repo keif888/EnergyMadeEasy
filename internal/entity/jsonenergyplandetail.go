@@ -408,7 +408,7 @@ func PopulateEnergyPlanContract(jepcf *JSONEnergyPlanContractFull) (epcf *Energy
 					for _, day := range tour.Days {
 						days = append(days, Day{DayName: day})
 					}
-					(*epcf.TariffPeriods[clnum].DemandCharges)[tournum].Days = days
+					(*epcf.TariffPeriods[clnum].DemandCharges)[tournum].Days = &days
 				}
 			}
 		}

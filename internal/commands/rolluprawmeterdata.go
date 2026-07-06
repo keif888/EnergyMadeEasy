@@ -28,7 +28,7 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	rows := 0
-	if rows, err = gorm.G[entity.HourlyMeterData](entity.DB()).Where("record_time IS NOT NULL").Delete(ctx); err != nil {
+	if rows, err = gorm.G[entity.HourlyMeterData](entity.DB()).Where("record_date IS NOT NULL").Delete(ctx); err != nil {
 		logger.Log.Errorf("rolluprawmeterdata: failed to delete hourly meter data %v", err)
 		return
 	}
@@ -53,11 +53,13 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	startDate := newestDate.AddDate(0, 0, cmd.Int("days")*-1)
+	startDate := newestDate.AddDate(0, 0, cmd.Int("days")*-1).Add(time.Second * 10)
 
 	if err = gorm.G[any](entity.DB()).
-		Exec(ctx, `INSERT INTO hourly_meter_data (record_time, consumed, produced, exported, imported, demand) 
-				SELECT strftime('%F %H:00', record_time)
+		Exec(ctx, `INSERT INTO hourly_meter_data (record_date, hour, day, consumed, produced, exported, imported, demand) 
+				SELECT strftime('%F', record_time)
+				, strftime('%H', record_time)
+				, CAST(strftime('%w', record_time) AS INT)
 				, SUM(consumed), SUM(produced), SUM(exported), SUM(imported)
 				, CASE 
 					WHEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) > MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) 
@@ -66,10 +68,22 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 					END * 2 
 				FROM raw_meter_data 
 				WHERE record_time > ? 
-				GROUP BY strftime('%F %H:00', record_time)`, startDate); err != nil {
+				GROUP BY strftime('%F %H:00 %w', record_time)`, startDate); err != nil {
 		logger.Log.Errorf("rolluprawmeterdata: failed to rollup raw meter data into hourly meter data %v", err)
 		return
 	}
+	/*
+		,CASE strftime('%w', record_time)
+			WHEN '0' THEN 'SUN'
+			WHEN '1' THEN 'MON'
+			WHEN '2' THEN 'TUE'
+			WHEN '3' THEN 'WED'
+			WHEN '4' THEN 'THU'
+			WHEN '5' THEN 'FRI'
+			WHEN '6' THEN 'SAT'
+			ELSE 'ALL'
+			END
+	*/
 
 	if err = gorm.G[any](entity.DB()).
 		Exec(ctx, `INSERT INTO weekday_meter_data (day, hour, consumed, produced, exported, imported, demand, days) 
@@ -104,7 +118,7 @@ SELECT CASE strftime('%w', record_time)
 	var hourlyCount int64
 	var weekdayCount int64
 	var rawCount int64
-	if hourlyCount, err = gorm.G[entity.HourlyMeterData](entity.DB()).Where("record_time IS NOT NULL").Count(ctx, "record_time"); err != nil {
+	if hourlyCount, err = gorm.G[entity.HourlyMeterData](entity.DB()).Where("record_date IS NOT NULL").Count(ctx, "record_date"); err != nil {
 		logger.Log.Errorf("rolluprawmeterdata: failed to count hourly meter data %v", err)
 		return
 	}

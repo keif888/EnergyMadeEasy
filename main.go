@@ -159,6 +159,11 @@ func main() {
 								Required: false,
 								Value:    false,
 							},
+							&cli.StringFlag{
+								Name:     "plan",
+								Usage:    "Filter for a single planid",
+								Required: false,
+							},
 						},
 						Action: commands.CalcPlanCost,
 					},

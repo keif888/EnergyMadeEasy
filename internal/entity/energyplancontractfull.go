@@ -368,17 +368,17 @@ func (d *BandedDailySupplyCharge) BeforeCreate(tx *gorm.DB) (err error) {
 
 type DemandCharge struct {
 	Model
-	DisplayName       string `json:"displayName"`
-	Description       string `json:"description"`
-	Amount            string `json:"amount"`
-	MeasureUnit       string `gorm:"default:KWH" json:"measureUnit"`
-	StartTime         string `json:"startTime"`
-	EndTime           string `json:"endTime"`
-	Days              []Day  `gorm:"many2many:demandcharge_days;"`
-	MinDemand         string `json:"minDemand"`
-	MaxDemand         string `json:"maxDemand"`
-	MeasurementPeriod string `json:"measurementPeriod"`
-	ChargePeriod      string `json:"chargePeriod"`
+	DisplayName       string  `json:"displayName"`
+	Description       *string `json:"description"`
+	Amount            string  `json:"amount"`
+	MeasureUnit       *string `gorm:"default:KWH" json:"measureUnit"`
+	StartTime         string  `json:"startTime"`
+	EndTime           string  `json:"endTime"`
+	Days              *[]Day  `gorm:"many2many:demandcharge_days;"`
+	MinDemand         *string `json:"minDemand"`
+	MaxDemand         *string `json:"maxDemand"`
+	MeasurementPeriod string  `json:"measurementPeriod"`
+	ChargePeriod      string  `json:"chargePeriod"`
 	TariffPeriodID    string
 }
 
