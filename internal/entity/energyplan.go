@@ -41,6 +41,7 @@ type EnergyPlan struct {
 	ExcludedPostcodes []ExcludedPostcode `gorm:"foreignKey:EnergyPlanID"`
 	CreatedAt         time.Time          `deepcopier:"skip"`
 	UpdatedAt         time.Time          `deepcopier:"skip"`
+	PlanDetail        *EnergyPlanDetail  `gorm:"foreignKey:EnergyPlanID"`
 	// DeletedAt         gorm.DeletedAt     `gorm:"index" deepcopier:"skip"`
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/urfave/cli/v3"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var onethousand = decimal.NewFromInt(1000)
@@ -92,25 +93,85 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	// entity.SetDebug()
-	planFilter := "%"
+
+	var plans []entity.EnergyPlan
+
+	query := gorm.G[entity.EnergyPlan](entity.DB()).
+		Table("energy_plans AS ep"). // Alias the table
+		Where("ep.customer_type = ?", customerType).
+		Where("ep.fuel_type = ?", "ELECTRICITY").
+		Joins(clause.InnerJoin.Association("IncludedPostcodes").As("ip"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+			db.Omit("*") // Don't return any columns from the join
+			return nil
+		}).Where("ip.postcode = ?", cmd.String("postcode"))
+
 	if len(cmd.String("plan")) > 0 {
-		planFilter = cmd.String("plan") + "%"
+		planFilter := cmd.String("plan") + "%"
+		query = query.Where("ep.plan_id like ?", planFilter)
 	}
 
-	// Gorm joins just don't work for joined tables with many child records.
-	// This is the workaround.
-	var plans []entity.EnergyPlan
-	if plans, err = gorm.G[entity.EnergyPlan](entity.DB()).
-		Where("id in (?)", entity.DB().Model(&entity.IncludedPostcode{}).
-			Select("energy_plan_id").
-			Where("postcode = ?", cmd.String("postcode"))).
-		Where("customer_type = ? and fuel_type = ? and plan_id like ?", customerType, "ELECTRICITY", planFilter).
-		Where("id in (?)", entity.DB().Model(&entity.EnergyPlanDetail{}).
-			Select("energy_plan_id")).
+	if cmd.Bool("cl") {
+		query = query.Joins(clause.InnerJoin.Association("PlanDetail"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+			db.Omit("*")
+			return nil
+		})
+
+		query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+			db.Omit("*")
+			return nil
+		})
+
+		query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+			db.Omit("*")
+			return nil
+		})
+	} else {
+		query = query.Joins(clause.InnerJoin.Association("PlanDetail"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+			db.Omit("*")
+			return nil
+		})
+
+		query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+			db.Omit("*")
+			return nil
+		})
+
+		query = query.Joins(clause.LeftJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+			db.Omit("*")
+			return nil
+		}).Where("cl.id IS NULL")
+	}
+
+	if len(cmd.String("distributor")) > 0 {
+		query = query.
+			Where("ep.id in (?)", entity.DB().Model(&entity.Distributor{}).
+				Joins("INNER JOIN plan_distributors as pd ON pd.distributor_id = distributors.id").
+				Select("pd.energy_plan_id").
+				Where("distributors.id = ?", cmd.String("distributor")))
+
+		// This doesn't work, doesn't generate valid SQL
+		// query = query.Joins(clause.InnerJoin.AssociationFrom("Distributors",
+		// 	gorm.G[any](entity.DB()).Table("plan_distributors").Joins(clause.InnerJoin.AssociationFrom("Distributors", gorm.G[any](entity.DB()).Table("distributors")), nil)).
+		// 	As("d"),
+		// 	func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+		// 		db.Omit("*")
+		// 		return nil
+		// 	}).Where("d.id = ?", cmd.String("distributor"))
+
+		// This doesn't work, doesn't generate the intermediate table join which is required. :-(
+		// query = query.Joins(clause.InnerJoin.Association("Distributors").As("d"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+		// 	// db.Omit("*")
+		// 	return nil
+		// }).Where("d.id = ?", cmd.String("distributor"))
+	}
+
+	if plans, err = query.
 		Find(ctx); err != nil {
 		logger.Log.Errorf("calcplancost: selecting plans failed with %v", err)
 		return
 	}
+
+	// entity.ClearDebug()
 
 	logger.Log.Infof("calcplancost: has found %d plans for %s", len(plans), cmd.String("postcode"))
 
@@ -659,11 +720,11 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			BrandName:          plan.BrandName,
 			PlanID:             plan.PlanID,
 			PlanName:           *plan.DisplayName,
-			TotalCost:          importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).StringFixedBank(2),
-			DailyCharge:        dailyCost.StringFixedBank(2),
-			DemandCharge:       demandCost.StringFixedBank(2),
-			ImportCharge:       importCost.StringFixedBank(2),
-			SolarFeedIn:        solarFeedIn.StringFixedBank(2),
+			TotalCost:          importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
+			DailyCharge:        dailyCost.RoundBank(2),                                                  // StringFixedBank(2),
+			DemandCharge:       demandCost.RoundBank(2),                                                 // StringFixedBank(2),
+			ImportCharge:       importCost.RoundBank(2),                                                 // StringFixedBank(2),
+			SolarFeedIn:        solarFeedIn.RoundBank(2),                                                // StringFixedBank(2),
 			UnhandledDiscounts: strings.Join(unhandledDiscounts, "\r\n"),
 		}
 		if err = gorm.G[entity.AnalysisResult](entity.DB()).Create(ctx, &analysisResult); err != nil {
@@ -705,6 +766,6 @@ type SupplyCharge struct {
 	EndMonth   int
 }
 
-func convertKWHFormatted(d decimal.Decimal) string {
-	return d.Div(onethousand).StringFixed(4)
+func convertKWHFormatted(d decimal.Decimal) decimal.Decimal {
+	return d.Div(onethousand) // .StringFixed(4)
 }

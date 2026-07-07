@@ -164,6 +164,17 @@ func main() {
 								Usage:    "Filter for a single planid",
 								Required: false,
 							},
+							&cli.BoolFlag{
+								Name:     "cl",
+								Usage:    "Filter for to include controlled load plans",
+								Required: false,
+								Value:    false,
+							},
+							&cli.StringFlag{
+								Name:     "distributor",
+								Usage:    "Filter for a single distributor",
+								Required: false,
+							},
 						},
 						Action: commands.CalcPlanCost,
 					},
