@@ -184,7 +184,9 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		consumptionCost := decimal.Zero
 		dailyCost := decimal.Zero
 		demandCost := decimal.Zero
-		unhandledDiscounts := []string{}
+		discounts := []string{}
+		incentives := []string{}
+		eligibility := []string{}
 		solarTariffArray := [7][24]entity.EnergyCalculator{}
 		solarPositiveRate := false
 		importTariffArray := [7][24]entity.EnergyCalculator{}
@@ -204,6 +206,8 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			// Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.TimeOfUses", nil).
 			// Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.TimeOfUses.Days", nil).
 			Preload("ElectricityContract.Discounts", nil).
+			Preload("ElectricityContract.Incentives", nil).
+			Preload("ElectricityContract.Eligibility", nil).
 			Preload("ElectricityContract.GreenPowerCharges", nil).
 			Preload("ElectricityContract.GreenPowerCharges", nil).
 			Preload("ElectricityContract.GreenPowerCharges.Tiers", nil).
@@ -238,7 +242,17 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		}
 		if epd.ElectricityContract.Discounts != nil {
 			for _, discount := range epd.ElectricityContract.Discounts {
-				unhandledDiscounts = append(unhandledDiscounts, fmt.Sprintf("%s [%s]", discount.DisplayName, discount.Description))
+				discounts = append(discounts, fmt.Sprintf("%s [%s]", discount.DisplayName, discount.Description))
+			}
+		}
+		if epd.ElectricityContract.Incentives != nil {
+			for _, incentive := range epd.ElectricityContract.Incentives {
+				incentives = append(incentives, fmt.Sprintf("%s [%s]", incentive.DisplayName, incentive.Description))
+			}
+		}
+		if epd.ElectricityContract.Eligibility != nil {
+			for _, eligible := range epd.ElectricityContract.Eligibility {
+				eligibility = append(eligibility, fmt.Sprintf("%s [%s] (%s)", eligible.Type, eligible.Description, eligible.Information))
 			}
 		}
 
@@ -708,24 +722,31 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 		// logger.Log.Debugf("calcplancost: Plan %s PlanID %s Daily Charge %s for %d days Solar Feed In %s from %d Wh Import Cost %s Production Feed In %s from net %d Wh Consumption Cost %s", *plan.DisplayName, plan.PlanID, dailyCost, totalDays, solarFeedIn, totalExported, importCost, productionFeedIn, totalProduced, consumptionCost)
 		analysisResult := entity.AnalysisResult{
-			AnalysisRun:        run + 1,
-			AnalysisDateTime:   time.Now(),
-			NumberOfDays:       totalDays,
-			Imported:           convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
-			Exported:           convertKWHFormatted(decimal.NewFromInt(int64(totalExported))),
-			Consumed:           convertKWHFormatted(decimal.NewFromInt(int64(totalConsumed))),
-			Produced:           convertKWHFormatted(decimal.NewFromInt(int64(totalProduced))),
-			NetConsumed:        convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
-			NetProduced:        convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
-			BrandName:          plan.BrandName,
-			PlanID:             plan.PlanID,
-			PlanName:           *plan.DisplayName,
-			TotalCost:          importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
-			DailyCharge:        dailyCost.RoundBank(2),                                                  // StringFixedBank(2),
-			DemandCharge:       demandCost.RoundBank(2),                                                 // StringFixedBank(2),
-			ImportCharge:       importCost.RoundBank(2),                                                 // StringFixedBank(2),
-			SolarFeedIn:        solarFeedIn.RoundBank(2),                                                // StringFixedBank(2),
-			UnhandledDiscounts: strings.Join(unhandledDiscounts, "\r\n"),
+			AnalysisRun:      run + 1,
+			AnalysisDateTime: time.Now(),
+			NumberOfDays:     totalDays,
+			Imported:         convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
+			Exported:         convertKWHFormatted(decimal.NewFromInt(int64(totalExported))),
+			Consumed:         convertKWHFormatted(decimal.NewFromInt(int64(totalConsumed))),
+			Produced:         convertKWHFormatted(decimal.NewFromInt(int64(totalProduced))),
+			NetConsumed:      convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
+			NetProduced:      convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
+			BrandName:        plan.BrandName,
+			PlanID:           plan.PlanID,
+			PlanName:         *plan.DisplayName,
+			TotalCost:        importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
+			DailyCharge:      dailyCost.RoundBank(2),                                                  // StringFixedBank(2),
+			DemandCharge:     demandCost.RoundBank(2),                                                 // StringFixedBank(2),
+			ImportCharge:     importCost.RoundBank(2),                                                 // StringFixedBank(2),
+			SolarFeedIn:      solarFeedIn.RoundBank(2),                                                // StringFixedBank(2),
+
+			TotalCostNet:    consumptionCost.Add(dailyCost).Sub(productionFeedIn).Add(demandCost).RoundBank(2),
+			ImportChargeNet: consumptionCost.RoundBank(2),
+			SolarFeedInNet:  productionFeedIn.RoundBank(2),
+
+			Discounts:  strings.Join(discounts, "\r\n"),
+			Incentives: strings.Join(incentives, "\r\n"),
+			Eligibilty: strings.Join(eligibility, "\r\n"),
 		}
 		if err = gorm.G[entity.AnalysisResult](entity.DB()).Create(ctx, &analysisResult); err != nil {
 			logger.Log.Errorf("calcplancost: create analysis result failed with %v", err)
