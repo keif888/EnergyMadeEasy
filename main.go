@@ -29,10 +29,10 @@ func main() {
 			},
 		},
 		Commands: []*cli.Command{
-			&cli.Command{
+			{
 				Name: "get",
 				Commands: []*cli.Command{
-					&cli.Command{
+					{
 						Name:  "plan",
 						Usage: "Loads plan for a specific provider from Energy Made Easy with filtering",
 						Flags: []cli.Flag{
@@ -55,7 +55,7 @@ func main() {
 						},
 						Action: commands.LoadPlanDetailWeb,
 					},
-					&cli.Command{
+					{
 						Name:  "plans",
 						Usage: "Loads plans for a specific provider from Energy Made Easy",
 						Flags: []cli.Flag{
@@ -69,10 +69,10 @@ func main() {
 					},
 				},
 			},
-			&cli.Command{
+			{
 				Name: "load",
 				Commands: []*cli.Command{
-					&cli.Command{
+					{
 						Name:  "plan",
 						Usage: "Loads individual plan detail files into the database",
 						Flags: []cli.Flag{
@@ -84,7 +84,7 @@ func main() {
 						},
 						Action: commands.LoadPlanDetailFile,
 					},
-					&cli.Command{
+					{
 						Name:  "plans",
 						Usage: "Loads individual provider plans files into the database",
 						Flags: []cli.Flag{
@@ -96,7 +96,7 @@ func main() {
 						},
 						Action: commands.LoadPlansFile,
 					},
-					&cli.Command{
+					{
 						Name:  "enphase",
 						Usage: "Loads enphase csv report data into the database",
 						Flags: []cli.Flag{
@@ -128,10 +128,10 @@ func main() {
 					},
 				},
 			},
-			&cli.Command{
+			{
 				Name: "analyse",
 				Commands: []*cli.Command{
-					&cli.Command{
+					{
 						Name:  "rollup",
 						Usage: "Rolls raw meter data up to hourly interval records",
 						Flags: []cli.Flag{
@@ -144,7 +144,7 @@ func main() {
 						},
 						Action: commands.RollupRawMeterData,
 					},
-					&cli.Command{
+					{
 						Name:  "plancost",
 						Usage: "Calculates what the bill would be for matching plans based on last 12 months data in rollup",
 						Flags: []cli.Flag{
@@ -177,6 +177,96 @@ func main() {
 							},
 						},
 						Action: commands.CalcPlanCost,
+					},
+					{
+						Name:  "batterycost",
+						Usage: "Calculates what the bill would be for matching plans based on last 12 months data in rollup, after applying battery usage",
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "postcode",
+								Usage:    "The postcode to filter plans against",
+								Required: true,
+							},
+							&cli.BoolFlag{
+								Name:     "business",
+								Usage:    "Filter for Business plan",
+								Required: false,
+								Value:    false,
+							},
+							&cli.StringFlag{
+								Name:     "plan",
+								Usage:    "Filter for a single planid",
+								Required: false,
+							},
+							&cli.BoolFlag{
+								Name:     "cl",
+								Usage:    "Filter for to include controlled load plans",
+								Required: false,
+								Value:    false,
+							},
+							&cli.StringFlag{
+								Name:     "distributor",
+								Usage:    "Filter for a single distributor",
+								Required: false,
+							},
+							&cli.Int64Flag{
+								Name:     "batcap",
+								Usage:    "The maximum capacity of the battery to model in kWh",
+								Required: false,
+								Value:    10,
+							},
+							&cli.Int64Flag{
+								Name:     "batres",
+								Usage:    "The reserved capacity % of the battery to model",
+								Required: false,
+								Value:    20,
+							},
+							&cli.BoolFlag{
+								Name:     "batgrid",
+								Usage:    "Flag that the battery should topup from grid.  Will use the cheapest rate, and max import to 10kWh draw on grid",
+								Required: false,
+								Value:    false,
+							},
+							&cli.BoolFlag{
+								Name:     "usemove",
+								Usage:    "Flag to utilise the movement in move",
+								Required: false,
+								Value:    false,
+							},
+							&cli.StringSliceFlag{
+								Name:     "move",
+								Usage:    "Movement of load from hour to a different hour in Wh.  hh-rem-HH, hh = hour from, rem = amount left, HH = hour to",
+								Required: false,
+								Value: []string{
+									"10-550-11", "11-550-12", "12-980-13", "14-700-10", //  This is the Solar Saver String  Globird is "10-550-12", "11-550-13", "12-980-14", "13-980-10", "14-700-11",
+								},
+							},
+							&cli.Int64Flag{
+								Name:     "maxgrid",
+								Usage:    "Maximum W to draw from the grid per hour, 10000 is 10kWh and the max allowed on 1 phase",
+								Required: false,
+								Value:    9500,
+							},
+							&cli.Int64Flag{
+								Name:     "maxexport",
+								Usage:    "Maximum W to send tp the grid per hour, 5000 is 5kWh and the max allowed on 1 phase",
+								Required: false,
+								Value:    5000,
+							},
+							&cli.Int64Flag{
+								Name:     "fc",
+								Usage:    "Contribute back to the grid leaving the specified % in the battery.  fc overrides pc.",
+								Required: false,
+								Value:    100,
+							},
+							&cli.Int64Flag{
+								Name:     "pc",
+								Usage:    "Contribute back to the grid in the peak solar export rate predicting usage based on yesterdays usage + pc%.   fc overrides pc.",
+								Required: false,
+								Value:    0,
+							},
+						},
+						Action: commands.ModelPlanCost,
 					},
 				},
 			},

@@ -27,33 +27,37 @@ func (e EnergyCalculator) Value(cumulative decimal.Decimal) (v decimal.Decimal) 
 		return
 	}
 
-	a := e.Amount.Add(cumulative)
+	a := e.Amount
 
 	if !e.sorted {
-		slices.SortFunc(e.Rates, func(a CalculatorRate, b CalculatorRate) int {
-			return a.Volume.Compare(b.Volume)
+		slices.SortFunc(e.Rates, func(cra CalculatorRate, crb CalculatorRate) int {
+			return cra.Volume.Compare(crb.Volume)
 		})
 		e.sorted = true
 	}
 
 	for _, rate := range e.Rates {
-		if a.GreaterThan(rate.Volume) && cumulative.LessThan(rate.Volume) {
-			//logger.Log.Infof("value: Exceeded Volume a = %s, Volume = %s, cumulative = %s, v = %s", a, rate.Volume, cumulative, v)
+		// logger.Log.Debugf("value: a = %s, Volume = %s, UnitPrice = %s, cumulative = %s, v = %s", a, rate.Volume, rate.UnitPrice, cumulative, v)
+		if cumulative.Add(a).GreaterThan(rate.Volume) && cumulative.LessThan(rate.Volume) {
+			// logger.Log.Debugf("value: Exceeded Volume a = %s, Volume = %s, UnitPrice = %s, cumulative = %s, v = %s", a, rate.Volume, rate.UnitPrice, cumulative, v)
 			v = v.Add(rate.UnitPrice.Mul(rate.Volume.Sub(cumulative)))
 			a = a.Sub(rate.Volume.Sub(cumulative))
 			cumulative = rate.Volume
 		} else if cumulative.LessThan(rate.Volume) {
-			v = v.Add(e.Amount.Mul(rate.UnitPrice))
+			// logger.Log.Debugf("value: LessThan Volume a = %s, Volume = %s, UnitPrice = %s, cumulative = %s, v = %s", a, rate.Volume, rate.UnitPrice, cumulative, v)
+			v = v.Add(a.Mul(rate.UnitPrice))
 			a = decimal.Zero
 			break
 		}
 	}
-
+	// logger.Log.Debugf("value: a = %s, cumulative = %s, v = %s", a, cumulative, v)
 	return
 }
 
 // NewEnergyCalculator creates an EnergyCalculator with the Rates array loaded from an energy contract rate, with GST applied if needed (imports)
-func NewEnergyCalculator(rs []Rate, addGST bool) (e EnergyCalculator) {
+func NewEnergyCalculator(rs []Rate, addGST bool) (min decimal.Decimal, max decimal.Decimal, e EnergyCalculator) {
+	min = decimal.NewFromInt(math.MaxInt32)
+	max = decimal.NewFromInt(math.MinInt32)
 	crs := []CalculatorRate{}
 	gst, _ := decimal.NewFromString("1.10")
 
@@ -77,6 +81,8 @@ func NewEnergyCalculator(rs []Rate, addGST bool) (e EnergyCalculator) {
 			cr.UnitPrice = cr.UnitPrice.Mul(gst)
 		}
 		crs = append(crs, cr)
+		max = decimal.Max(max, cr.UnitPrice)
+		min = decimal.Min(min, cr.UnitPrice)
 	}
 
 	slices.SortFunc(crs, func(a CalculatorRate, b CalculatorRate) int {

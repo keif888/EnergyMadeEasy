@@ -154,7 +154,7 @@ func populateEnums() (err error) {
 			return
 		}
 	} else if count != 8 {
-		return fmt.Errorf("days table requires 8 records has", count)
+		return fmt.Errorf("days table requires 8 records has %d", count)
 	}
 
 	count, err = gorm.G[PaymentOption](DB()).Count(ctx, "id")
@@ -171,7 +171,7 @@ func populateEnums() (err error) {
 			return
 		}
 	} else if count != 5 {
-		return fmt.Errorf("payment_options table requires 5 records has", count)
+		return fmt.Errorf("payment_options table requires 5 records has %d", count)
 	}
 
 	return nil
