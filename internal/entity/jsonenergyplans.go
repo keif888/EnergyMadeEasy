@@ -137,6 +137,9 @@ func GetPlans(provider string, page int) (plans JSONEnergyPlans, err error) {
 	req.Header.Add("Accept-Encoding", "gzip")
 
 	resp, err := client.Do(req)
+	if err != nil {
+		return plans, err
+	}
 	defer resp.Body.Close()
 
 	logger.Log.Debugf("getplans: resp = %+v", resp)

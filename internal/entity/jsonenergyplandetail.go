@@ -445,6 +445,9 @@ func GetPlan(provider string, planID string) (plan JSONEnergyPlanDetailV3, err e
 	req.Header.Add("Accept-Encoding", "gzip")
 
 	resp, err := client.Do(req)
+	if err != nil {
+		return plan, err
+	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
