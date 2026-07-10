@@ -77,6 +77,16 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
+	populateNet := true
+	var maxConsumed int
+	if err = gorm.G[entity.HourlyMeterData](entity.DB()).Select("MAX(consumed)").Row(context.Background()).Scan(&maxConsumed); err != nil {
+		logger.Log.Errorf("modelplancost: get max consumed failed with %v", err)
+		return
+	}
+	if maxConsumed == 0 {
+		populateNet = false
+	}
+
 	if cmd.Bool("usemove") {
 		moveRequest := cmd.StringSlice("move")
 		moveAction := []MoveAction{}
@@ -260,13 +270,15 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			}
 			netProduced := 0
 			netConsumed := 0
-			if md.Produced > md.Consumed {
-				netProduced = md.Produced - md.Consumed
-			} else {
-				netConsumed = md.Consumed - md.Produced
+			if populateNet {
+				if md.Produced > md.Consumed {
+					netProduced = md.Produced - md.Consumed
+				} else {
+					netConsumed = md.Consumed - md.Produced
+				}
+				totalNetProduced += netProduced
+				totalNetConsumed += netConsumed
 			}
-			totalNetProduced += netProduced
-			totalNetConsumed += netConsumed
 			if solarPositiveRate {
 				exported := decimal.NewFromInt(int64(md.Exported)).Div(onethousand) // To kWh
 
@@ -323,49 +335,50 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 				// logger.Log.Debugf("solar: %s, %d, %d, %s, %s, %s", md.RecordDate, md.Day, md.Hour, solarTariffArray[md.Day][md.Hour].Amount, solarFeedIn, daySolarFeedIn)
 				exported = decimal.NewFromInt(int64(netProduced)).Div(onethousand)
-
-				// Charge the battery from Solar
-				if batteryAvailableNet.LessThan(batteryCapacity) && exported.GreaterThan(decimal.Zero) {
-					if batteryAvailableNet.Add(exported).GreaterThan(batteryCapacity) {
-						exported = exported.Sub(batteryCapacity.Sub(batteryAvailableNet))
-						batteryAvailableNet = batteryCapacity
+				if populateNet {
+					// Charge the battery from Solar
+					if batteryAvailableNet.LessThan(batteryCapacity) && exported.GreaterThan(decimal.Zero) {
+						if batteryAvailableNet.Add(exported).GreaterThan(batteryCapacity) {
+							exported = exported.Sub(batteryCapacity.Sub(batteryAvailableNet))
+							batteryAvailableNet = batteryCapacity
+							batteryChargedNet = true
+						} else {
+							batteryAvailableNet = batteryAvailableNet.Add(exported)
+							exported = decimal.Zero
+						}
+					} else if exported.GreaterThan(decimal.Zero) {
 						batteryChargedNet = true
-					} else {
-						batteryAvailableNet = batteryAvailableNet.Add(exported)
-						exported = decimal.Zero
 					}
-				} else if exported.GreaterThan(decimal.Zero) {
-					batteryChargedNet = true
-				}
 
-				// Discharge the battery if economic, and enough charge, and best rate.
-				solarTariffArray[md.Day][md.Hour].Amount = decimal.NewFromInt(int64(1))
-				tariffAmount = solarTariffArray[md.Day][md.Hour].Value(decimal.Zero)
-				dischargeLimit = contributeReserved
-				if useDynamic {
-					dischargeLimit = yesterdaysUsageNet.Mul(one.Add(dynamicContributed.Div(onehundred))).Add(batteryReserved)
-				}
-				if allowSolarExport && batteryAvailableNet.GreaterThan(dischargeLimit) && tariffAmount.Equal(bestRate[md.Day]) {
-					batDischarge := maxExport.Sub(exported)
-					if batDischarge.LessThan(decimal.Zero) {
-						batDischarge = decimal.Zero
+					// Discharge the battery if economic, and enough charge, and best rate.
+					solarTariffArray[md.Day][md.Hour].Amount = decimal.NewFromInt(int64(1))
+					tariffAmount = solarTariffArray[md.Day][md.Hour].Value(decimal.Zero)
+					dischargeLimit = contributeReserved
+					if useDynamic {
+						dischargeLimit = yesterdaysUsageNet.Mul(one.Add(dynamicContributed.Div(onehundred))).Add(batteryReserved)
 					}
-					if batteryAvailableNet.Sub(batDischarge).LessThan(dischargeLimit) {
-						batDischarge = batteryAvailableNet.Sub(dischargeLimit)
+					if allowSolarExport && batteryAvailableNet.GreaterThan(dischargeLimit) && tariffAmount.Equal(bestRate[md.Day]) {
+						batDischarge := maxExport.Sub(exported)
+						if batDischarge.LessThan(decimal.Zero) {
+							batDischarge = decimal.Zero
+						}
+						if batteryAvailableNet.Sub(batDischarge).LessThan(dischargeLimit) {
+							batDischarge = batteryAvailableNet.Sub(dischargeLimit)
+						}
+						exported = exported.Add(batDischarge)
+						batteryAvailableNet = batteryAvailableNet.Sub(batDischarge)
 					}
-					exported = exported.Add(batDischarge)
-					batteryAvailableNet = batteryAvailableNet.Sub(batDischarge)
-				}
 
-				// Clip the export to the max that the grid allows.
-				if exported.GreaterThan(maxExport) {
-					exported = maxExport
-				}
+					// Clip the export to the max that the grid allows.
+					if exported.GreaterThan(maxExport) {
+						exported = maxExport
+					}
 
-				// Calculate the solar amount made
-				solarTariffArray[md.Day][md.Hour].Amount = exported
-				productionFeedIn = productionFeedIn.Add(solarTariffArray[md.Day][md.Hour].Value(daySolarProduction))
-				daySolarProduction = daySolarProduction.Add(solarTariffArray[md.Day][md.Hour].Amount)
+					// Calculate the solar amount made
+					solarTariffArray[md.Day][md.Hour].Amount = exported
+					productionFeedIn = productionFeedIn.Add(solarTariffArray[md.Day][md.Hour].Value(daySolarProduction))
+					daySolarProduction = daySolarProduction.Add(solarTariffArray[md.Day][md.Hour].Amount)
+				}
 
 				if !usageResetToday && tariffAmount.Equal(bestRate[md.Day]) {
 					yesterdaysUsageBase = todaysUsageBase
@@ -434,43 +447,46 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 					}
 				}
 
-				imported = decimal.NewFromInt(int64(netConsumed)).Div(onethousand)
-				todaysUsageNet = todaysUsageNet.Add(imported)
-				if batteryAvailableNet.Sub(imported).GreaterThan(batteryReserved) {
-					batteryAvailableNet = batteryAvailableNet.Sub(imported)
-					imported = decimal.Zero
-				} else {
-					imported = imported.Sub(batteryAvailableNet.Sub(batteryReserved))
-					batteryAvailableNet = batteryReserved
-				}
+				if populateNet {
 
-				// logger.Log.Debugf("tracking 08: %s, %d, %d, %d, %s, %s, %s, %s", md.RecordDate, md.Hour, totalImported, totalExported, dailyCost, solarFeedIn, productionFeedIn, batteryAvailableBase)
-				if batteryChargedNet && batteryAvailableNet.LessThan(batteryMinNet) {
-					batteryMinNet = batteryAvailableNet
-				}
-
-				// ToDo: Cap the number of times a day the battery can charge to three charge attempts.
-				importTariffArray[md.Day][md.Hour].Amount = decimal.NewFromInt(int64(1))
-				tariffAmount = importTariffArray[md.Day][md.Hour].Value(decimal.Zero)
-				if gridTopup && batteryAvailableNet.LessThan(batteryCapacity) && tariffAmount.Equal(cheapestRate[md.Day]) {
-					// logger.Log.Infof("charge: battery at %s of capacity %s needs charging with cheapest %s and current %s at %d", batteryAvailableNet, batteryCapacity, cheapestRate[md.Day], importTariffArray[md.Day][md.Hour].Value(decimal.Zero), md.Hour)
-					batCharge := maxGrid.Sub(imported)
-					if batCharge.Add(batteryAvailableNet).GreaterThan(batteryCapacity) {
-						batCharge = batteryCapacity.Sub(batteryAvailableNet)
-						batteryChargedNet = true
+					imported = decimal.NewFromInt(int64(netConsumed)).Div(onethousand)
+					todaysUsageNet = todaysUsageNet.Add(imported)
+					if batteryAvailableNet.Sub(imported).GreaterThan(batteryReserved) {
+						batteryAvailableNet = batteryAvailableNet.Sub(imported)
+						imported = decimal.Zero
+					} else {
+						imported = imported.Sub(batteryAvailableNet.Sub(batteryReserved))
+						batteryAvailableNet = batteryReserved
 					}
-					imported = imported.Add(batCharge)
-					batteryAvailableNet = batteryAvailableNet.Add(batCharge)
-					// logger.Log.Infof("charge: battery at %s of capacity %s after charging", batteryAvailableNet, batteryCapacity)
-				}
 
-				// logger.Log.Debugf("tracking 09: %s, %d, %d, %d, %s, %s, %s, %s", md.RecordDate, md.Hour, totalImported, totalExported, dailyCost, solarFeedIn, productionFeedIn, batteryAvailableBase)
+					// logger.Log.Debugf("tracking 08: %s, %d, %d, %d, %s, %s, %s, %s", md.RecordDate, md.Hour, totalImported, totalExported, dailyCost, solarFeedIn, productionFeedIn, batteryAvailableBase)
+					if batteryChargedNet && batteryAvailableNet.LessThan(batteryMinNet) {
+						batteryMinNet = batteryAvailableNet
+					}
 
-				importTariffArray[md.Day][md.Hour].Amount = imported
-				consumptionCost = consumptionCost.Add(importTariffArray[md.Day][md.Hour].Value(dayConsumed))
-				dayConsumed = dayConsumed.Add(importTariffArray[md.Day][md.Hour].Amount)
-				if !tariffAmount.Equal(decimal.Zero) && !imported.Equal(decimal.Zero) {
-					importPaidNet = true
+					// ToDo: Cap the number of times a day the battery can charge to three charge attempts.
+					importTariffArray[md.Day][md.Hour].Amount = decimal.NewFromInt(int64(1))
+					tariffAmount = importTariffArray[md.Day][md.Hour].Value(decimal.Zero)
+					if gridTopup && batteryAvailableNet.LessThan(batteryCapacity) && tariffAmount.Equal(cheapestRate[md.Day]) {
+						// logger.Log.Infof("charge: battery at %s of capacity %s needs charging with cheapest %s and current %s at %d", batteryAvailableNet, batteryCapacity, cheapestRate[md.Day], importTariffArray[md.Day][md.Hour].Value(decimal.Zero), md.Hour)
+						batCharge := maxGrid.Sub(imported)
+						if batCharge.Add(batteryAvailableNet).GreaterThan(batteryCapacity) {
+							batCharge = batteryCapacity.Sub(batteryAvailableNet)
+							batteryChargedNet = true
+						}
+						imported = imported.Add(batCharge)
+						batteryAvailableNet = batteryAvailableNet.Add(batCharge)
+						// logger.Log.Infof("charge: battery at %s of capacity %s after charging", batteryAvailableNet, batteryCapacity)
+					}
+
+					// logger.Log.Debugf("tracking 09: %s, %d, %d, %d, %s, %s, %s, %s", md.RecordDate, md.Hour, totalImported, totalExported, dailyCost, solarFeedIn, productionFeedIn, batteryAvailableBase)
+
+					importTariffArray[md.Day][md.Hour].Amount = imported
+					consumptionCost = consumptionCost.Add(importTariffArray[md.Day][md.Hour].Value(dayConsumed))
+					dayConsumed = dayConsumed.Add(importTariffArray[md.Day][md.Hour].Amount)
+					if !tariffAmount.Equal(decimal.Zero) && !imported.Equal(decimal.Zero) {
+						importPaidNet = true
+					}
 				}
 			}
 			// logger.Log.Debugf("tracking 10: %s, %d, %d, %d, %s, %s, %s, %s", md.RecordDate, md.Hour, totalImported, totalExported, dailyCost, solarFeedIn, productionFeedIn, batteryAvailableBase)

@@ -98,7 +98,7 @@ func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[4], rowNumber, err)
 				errorCount++
 			} else {
-				data = append(data, entity.RawMeterData{RecordTime: recordTime, Interval: interval, Consumed: int(consumed), Produced: int(produced), Imported: int(imported), Exported: int(exported)})
+				data = append(data, entity.RawMeterData{RecordTime: recordTime, Interval: interval, Consumed: int(consumed), Produced: int(produced), Imported: int(imported), Exported: int(exported), Multiplier: 1})
 			}
 		}
 		if errorCount > maxErrors {

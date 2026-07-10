@@ -56,11 +56,15 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 	startDate := newestDate.AddDate(0, 0, cmd.Int("days")*-1).Add(time.Second * 10)
 
 	if err = gorm.G[any](entity.DB()).
-		Exec(ctx, `INSERT INTO hourly_meter_data (record_date, hour, day, consumed, produced, exported, imported, demand) 
+		Exec(ctx, `INSERT INTO hourly_meter_data (record_date, hour, day, consumed, produced, exported, imported, controlled_load, demand) 
 				SELECT strftime('%F', record_time)
 				, strftime('%H', record_time)
 				, CAST(strftime('%w', record_time) AS INT)
-				, SUM(consumed), SUM(produced), SUM(exported), SUM(imported)
+				, SUM(consumed/multiplier)
+				, SUM(produced/multiplier)
+				, SUM(exported/multiplier)
+				, SUM(imported/multiplier)
+				, SUM(controlled_load/multiplier)
 				, CASE 
 					WHEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) > MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) 
 					THEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) 
@@ -86,7 +90,7 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 	*/
 
 	if err = gorm.G[any](entity.DB()).
-		Exec(ctx, `INSERT INTO weekday_meter_data (day, hour, consumed, produced, exported, imported, demand, days) 
+		Exec(ctx, `INSERT INTO weekday_meter_data (day, hour, consumed, produced, exported, imported, controlled_load, demand, days) 
 SELECT CASE strftime('%w', record_time) 
 		WHEN '0' THEN 'SUN'
 		WHEN '1' THEN 'MON'
@@ -98,10 +102,11 @@ SELECT CASE strftime('%w', record_time)
 		ELSE 'ALL'
 		END
 				, strftime('%H:00', record_time)
-				, SUM(consumed)
-				, SUM(produced)
-				, SUM(exported)
-				, SUM(imported)
+				, SUM(consumed/multiplier)
+				, SUM(produced/multiplier)
+				, SUM(exported/multiplier)
+				, SUM(imported/multiplier)
+				, SUM(controlled_load/multiplier)
 				, CASE 
 					WHEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) > MAX(CASE WHEN strftime('%M', record_time) >= '30' THEN consumed ELSE 0 END) 
 					THEN MAX(CASE WHEN strftime('%M', record_time) < '30' THEN consumed ELSE 0 END) 

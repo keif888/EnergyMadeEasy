@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+var tenthousand = decimal.NewFromInt(10000)
 var onethousand = decimal.NewFromInt(1000)
 var onehundred = decimal.NewFromInt(100)
 
