@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/keif888/eme/internal/entity"
 	"github.com/keif888/eme/internal/logger"
@@ -14,11 +15,6 @@ import (
 func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("loadplandetailweb: Logging initiated with level", cmd.String("loglevel"))
-	providerString := strings.ToLower(cmd.String("provider"))
-	if !slices.Contains(entity.ProviderList, providerString) {
-		logger.Log.Errorf("loadplandetailweb: Provider %s was not found in the provider list", cmd.String("provider"))
-		return
-	}
 
 	logger.Log.Debugln("loadplandetailweb: Create Database", cmd.String("database"))
 	entity.Init(cmd.String("database"))
@@ -32,6 +28,35 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
+	providerString := strings.ToLower(cmd.String("provider"))
+
+	if len(providerString) == 0 {
+		var providers []entity.Provider
+		if providers, err = gorm.G[entity.Provider](entity.DB()).Where("provider_name <> ''").Find(ctx); err != nil {
+			logger.Log.Errorf("loadplansweb: unable to get previously used providers with %v", err)
+			return
+		}
+		for _, provider := range providers {
+			if err = loadPlanDetailForProvider(ctx, provider.ProviderBrand, cmd); err != nil {
+				logger.Log.Errorf("loadplansweb: unable to get plans for provider %s with %v", provider.ID, err)
+				return
+			}
+		}
+	} else {
+		err = loadPlanDetailForProvider(ctx, providerString, cmd)
+	}
+
+	return nil
+}
+
+func loadPlanDetailForProvider(ctx context.Context, providerString string, cmd *cli.Command) (err error) {
+	if !slices.Contains(entity.ProviderList, providerString) {
+		logger.Log.Errorf("loadplandetailweb: Provider %s was not found in the provider list", cmd.String("provider"))
+		return
+	}
+
+	logger.Log.Infof("loadplandetailweb: fetching plan details for provider %s", providerString)
+
 	customerType := "RESIDENTIAL"
 	if cmd.Bool("business") {
 		customerType = "BUSINESS"
@@ -43,7 +68,10 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 		Where("id in (?)", entity.DB().Model(&entity.IncludedPostcode{}).
 			Select("energy_plan_id").
 			Where("postcode = ?", cmd.String("postcode"))).
-		Where("brand = ? and customer_type = ?", providerString, customerType).Find(ctx); err != nil {
+		Where("brand = ?", providerString).
+		Where("customer_type = ?", customerType).
+		Where("effective_to IS NULL OR effective_to > ?", time.Now()).
+		Find(ctx); err != nil {
 		logger.Log.Errorf("loadplandetailweb: selecting plans failed with %v", err)
 		return
 	}
@@ -55,7 +83,7 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 		var planDetail entity.JSONEnergyPlanDetailV3
 		if planDetail, err = entity.GetPlan(providerString, plan.PlanID); err != nil {
 			logger.Log.Errorf("loadplandetailweb: getting plans failed with %v", err)
-			return
+			continue
 		}
 
 		var energyPlan *entity.EnergyPlan
@@ -81,6 +109,5 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 			return
 		}
 	}
-
 	return nil
 }

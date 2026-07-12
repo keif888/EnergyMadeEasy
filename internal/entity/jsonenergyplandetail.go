@@ -2,6 +2,7 @@ package entity
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -452,6 +453,7 @@ func GetPlan(provider string, planID string) (plan JSONEnergyPlanDetailV3, err e
 
 	if resp.StatusCode != http.StatusOK {
 		logger.Log.Errorf("getplan: received bad status code: %d\n", resp.StatusCode)
+		err = fmt.Errorf("getplan: received bad status code: %d\n", resp.StatusCode)
 		return
 	}
 

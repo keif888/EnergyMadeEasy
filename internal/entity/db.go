@@ -121,6 +121,8 @@ func MigrateDatabase() (err error) {
 		return err
 	} else if err = createStructure(&AnalysisResult{}); err != nil {
 		return err
+	} else if err = createStructure(&EnergyPlanReceived{}); err != nil {
+		return err
 	}
 	return populateEnums()
 }

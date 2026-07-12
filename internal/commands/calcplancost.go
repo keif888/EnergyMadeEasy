@@ -92,7 +92,7 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 	var plans []entity.EnergyPlan
 
-	if plans, err = getPlans(customerType, cmd.String("postcode"), cmd.String("plan"), cmd.Bool("cl"), cmd.String("distributor"), ctx); err != nil {
+	if plans, err = getPlans(customerType, cmd.String("postcode"), cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"), cmd.Bool("single"), cmd.String("distributor"), ctx); err != nil {
 		logger.Log.Errorf("calcplancost: selecting plans failed with %v", err)
 		return
 	}

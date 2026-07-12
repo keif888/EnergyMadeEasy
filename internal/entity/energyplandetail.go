@@ -17,6 +17,9 @@ type EnergyPlanDetail struct {
 	GasContract         *EnergyPlanContractFull `gorm:"polymorphicType:ContractType;polymorphicId:EnergyPlanID;polymorphicValue:Gas"`
 	ElectricityContract *EnergyPlanContractFull `gorm:"polymorphicType:ContractType;polymorphicId:EnergyPlanID;polymorphicValue:Electricity"`
 	LastUpdated         time.Time
+	HasControlledLoad   bool
+	HasDemand           bool
+	HasSingleRate       bool
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	// DeletedAt           gorm.DeletedAt `gorm:"index"`
@@ -27,6 +30,27 @@ func (d *EnergyPlanDetail) Save() (err error) {
 	err = nil
 	if d.EnergyPlanID == "" {
 		return fmt.Errorf("energyplandetail: save missing energyplanid")
+	}
+
+	if d.ElectricityContract != nil {
+		d.HasControlledLoad = false
+		d.HasDemand = false
+		d.HasSingleRate = false
+		if len(d.ElectricityContract.ControlledLoads) > 0 {
+			d.HasControlledLoad = true
+		}
+		for _, tariff := range d.ElectricityContract.TariffPeriods {
+			if tariff.DemandCharges != nil && len(*tariff.DemandCharges) > 0 {
+				d.HasDemand = true
+			}
+			if tariff.SingleRate != nil {
+				d.HasSingleRate = true
+			}
+		}
+	} else {
+		d.HasControlledLoad = false
+		d.HasDemand = false
+		d.HasSingleRate = false
 	}
 
 	ctx := context.Background()
@@ -57,7 +81,7 @@ func (d *EnergyPlanDetail) Save() (err error) {
 			}
 
 		} else {
-			logger.Log.Debug("save: no update performed as the LastUpdated was not later")
+			logger.Log.Debugf("save: no update performed as the LastUpdated was not later, %s not > %s", d.LastUpdated, epd.LastUpdated)
 		}
 	}
 	return err

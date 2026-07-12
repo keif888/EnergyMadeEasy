@@ -54,11 +54,13 @@ func dayStringToDayInt(d entity.Day, id string) int {
 	return day
 }
 
-func getPlans(customerType string, postcode string, plan string, controlledLoad bool, distributor string, ctx context.Context) (plans []entity.EnergyPlan, err error) {
-	query := gorm.G[entity.EnergyPlan](entity.DB()).
+func getPlans(customerType string, postcode string, plan string, controlledLoad bool, demand bool, singleRate bool, distributor string, ctx context.Context) (plans []entity.EnergyPlan, err error) {
+	logger.Log.Infof("getPlans: type %s, postcode %s, plan %s, cl %t, demand %t, sr %t, dist %s", customerType, postcode, plan, controlledLoad, demand, singleRate, distributor)
+	query := gorm.G[entity.EnergyPlan](entity.DB().Debug()).
 		Table("energy_plans AS ep"). // Alias the table
 		Where("ep.customer_type = ?", customerType).
 		Where("ep.fuel_type = ?", "ELECTRICITY").
+		Where("ep.effective_to IS NULL OR ep.effective_to > ?", time.Now()).
 		Joins(clause.InnerJoin.Association("IncludedPostcodes").As("ip"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
 			db.Omit("*") // Don't return any columns from the join
 			return nil
@@ -69,37 +71,61 @@ func getPlans(customerType string, postcode string, plan string, controlledLoad 
 		query = query.Where("ep.plan_id like ?", planFilter)
 	}
 
-	if controlledLoad {
-		query = query.Joins(clause.InnerJoin.Association("PlanDetail"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-			db.Omit("*")
-			return nil
-		})
+	query = query.Joins(clause.InnerJoin.Association("PlanDetail"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+		db.Omit("*")
+		return nil
+	})
 
-		query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-			db.Omit("*")
-			return nil
-		})
+	query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+		db.Omit("*")
+		return nil
+	})
 
-		query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-			db.Omit("*")
-			return nil
-		})
-	} else {
-		query = query.Joins(clause.InnerJoin.Association("PlanDetail"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-			db.Omit("*")
-			return nil
-		})
+	query = query.Where("PlanDetail.has_controlled_load = ?", controlledLoad)
+	query = query.Where("PlanDetail.has_demand = ?", demand)
+	query = query.Where("PlanDetail.has_single_rate = ?", singleRate)
 
-		query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-			db.Omit("*")
-			return nil
-		})
+	// if controlledLoad {
+	// 	query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	// 		db.Omit("*")
+	// 		return nil
+	// 	})
+	// } else {
+	// 	query = query.Joins(clause.LeftJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	// 		db.Omit("*")
+	// 		return nil
+	// 	}).Where("cl.id IS NULL")
+	// }
 
-		query = query.Joins(clause.LeftJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-			db.Omit("*")
-			return nil
-		}).Where("cl.id IS NULL")
-	}
+	// if demand {
+	// 	// Gorm Generics can't InnerJoin to many2many.  So fall back to traditional
+	// 	query = query.
+	// 		Where("ep.id IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
+	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
+	// 			Joins("INNER JOIN demand_charges AS dc ON tariff_periods.id = dc.tariff_period_id").
+	// 			Select("pctp.energy_plan_contract_full_id"))
+	// } else {
+	// 	// Gorm Generics can't InnerJoin to many2many.  So fall back to traditional
+	// 	query = query.
+	// 		Where("ep.id NOT IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
+	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
+	// 			Joins("INNER JOIN demand_charges AS dc ON tariff_periods.id = dc.tariff_period_id").
+	// 			Select("pctp.energy_plan_contract_full_id"))
+	// }
+
+	// if singleRate {
+	// 	query = query.
+	// 		Where("ep.id IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
+	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
+	// 			Joins("INNER JOIN single_rates AS sr ON tariff_periods.id = sr.rate_source_id").
+	// 			Select("pctp.energy_plan_contract_full_id"))
+	// } else {
+	// 	query = query.
+	// 		Where("ep.id NOT IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
+	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
+	// 			Joins("INNER JOIN single_rates AS sr ON tariff_periods.id = sr.rate_source_id").
+	// 			Select("pctp.energy_plan_contract_full_id"))
+	// }
 
 	if len(distributor) > 0 {
 		// Why aren't we using gorm generics here?  Because I can't get it to work for many2many joins.

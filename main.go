@@ -38,8 +38,8 @@ func main() {
 						Flags: []cli.Flag{
 							&cli.StringFlag{
 								Name:     "provider",
-								Usage:    "The name of the provider to get",
-								Required: true,
+								Usage:    "The name of the provider to get, if not provided then all previously used providers will be retrieved",
+								Required: false,
 							},
 							&cli.StringFlag{
 								Name:     "postcode",
@@ -61,8 +61,8 @@ func main() {
 						Flags: []cli.Flag{
 							&cli.StringFlag{
 								Name:     "provider",
-								Usage:    "The name of the provider to get",
-								Required: true,
+								Usage:    "The name of the provider to get, if not provided then all previously used providers will be retrieved",
+								Required: false,
 							},
 						},
 						Action: commands.LoadPlansWeb,
@@ -126,6 +126,24 @@ func main() {
 						},
 						Action: commands.LoadEnphaseFile,
 					},
+					{
+						Name:  "nem",
+						Usage: "Loads nem12 csv report data into the database",
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "input",
+								Usage:    "The csv file containing usage information from energy company in nem12 format",
+								Required: true,
+							},
+							&cli.BoolFlag{
+								Name:     "replace",
+								Usage:    "Will replace consumption data in the database",
+								Required: false,
+								Value:    false,
+							},
+						},
+						Action: commands.LoadNem12File,
+					},
 				},
 			},
 			{
@@ -170,6 +188,18 @@ func main() {
 								Required: false,
 								Value:    false,
 							},
+							&cli.BoolFlag{
+								Name:     "demand",
+								Usage:    "Filter for to include demand plans",
+								Required: false,
+								Value:    false,
+							},
+							&cli.BoolFlag{
+								Name:     "single",
+								Usage:    "Filter for to include single rate plans",
+								Required: false,
+								Value:    false,
+							},
 							&cli.StringFlag{
 								Name:     "distributor",
 								Usage:    "Filter for a single distributor",
@@ -204,6 +234,18 @@ func main() {
 								Required: false,
 								Value:    false,
 							},
+							&cli.BoolFlag{
+								Name:     "demand",
+								Usage:    "Filter for to include demand plans",
+								Required: false,
+								Value:    false,
+							},
+							&cli.BoolFlag{
+								Name:     "single",
+								Usage:    "Filter for to include single rate plans",
+								Required: false,
+								Value:    false,
+							},
 							&cli.StringFlag{
 								Name:     "distributor",
 								Usage:    "Filter for a single distributor",
@@ -226,6 +268,18 @@ func main() {
 								Usage:    "Flag that the battery should topup from grid.  Will use the cheapest rate, and max import to 10kWh draw on grid",
 								Required: false,
 								Value:    false,
+							},
+							&cli.Int64Flag{
+								Name:     "batchg",
+								Usage:    "The charge efficiency % from AC of the battery to model",
+								Required: false,
+								Value:    90,
+							},
+							&cli.Int64Flag{
+								Name:     "batdsg",
+								Usage:    "The discharge efficiency % to AC of the battery to model",
+								Required: false,
+								Value:    95,
 							},
 							&cli.BoolFlag{
 								Name:     "usemove",
@@ -263,7 +317,7 @@ func main() {
 								Name:     "pc",
 								Usage:    "Contribute back to the grid in the peak solar export rate predicting usage based on yesterdays usage + pc%.   fc overrides pc.",
 								Required: false,
-								Value:    0,
+								Value:    -1,
 							},
 						},
 						Action: commands.ModelPlanCost,
