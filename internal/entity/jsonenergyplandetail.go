@@ -206,7 +206,7 @@ type JSONEnergyPlanContractFull struct {
 			Rates            []struct {
 				UnitPrice   string  `json:"unitPrice"`
 				MeasureUnit *string `json:"measureUnit"`
-				Volume      *int    `json:"volume"`
+				Volume      *int    `json:"volume"` // ToDo: NEX1119449SRE1@EME has 27.4 in this field and errors out.
 			} `json:"rates"`
 			Period string `json:"period"`
 		} `json:"singleRate"`

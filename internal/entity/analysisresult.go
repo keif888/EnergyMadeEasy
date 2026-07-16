@@ -1,14 +1,13 @@
 package entity
 
 import (
-	"time"
-
 	"github.com/shopspring/decimal"
+	"gorm.io/gorm"
 )
 
 type AnalysisResult struct {
-	AnalysisRun           int       `gorm:"primaryKey"`
-	AnalysisDateTime      time.Time `gorm:"primaryKey"`
+	gorm.Model
+	AnalysisRunID         uint `gorm:"index"`
 	NumberOfDays          int
 	NetImported           decimal.Decimal `gorm:"type:NUMERIC"`
 	NetExported           decimal.Decimal `gorm:"type:NUMERIC"`

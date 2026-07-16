@@ -56,7 +56,7 @@ func dayStringToDayInt(d entity.Day, id string) int {
 
 func getPlans(customerType string, postcode string, plan string, controlledLoad bool, demand bool, singleRate bool, distributor string, ctx context.Context) (plans []entity.EnergyPlan, err error) {
 	logger.Log.Infof("getPlans: type %s, postcode %s, plan %s, cl %t, demand %t, sr %t, dist %s", customerType, postcode, plan, controlledLoad, demand, singleRate, distributor)
-	query := gorm.G[entity.EnergyPlan](entity.DB().Debug()).
+	query := gorm.G[entity.EnergyPlan](entity.DB()).
 		Table("energy_plans AS ep"). // Alias the table
 		Where("ep.customer_type = ?", customerType).
 		Where("ep.fuel_type = ?", "ELECTRICITY").

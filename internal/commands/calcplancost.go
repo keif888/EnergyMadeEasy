@@ -74,10 +74,12 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	var run int
-
-	if err = gorm.G[entity.AnalysisResult](entity.DB()).Select("COALESCE(MAX(analysis_run), 0) as run").Scan(ctx, &run); err != nil {
-		logger.Log.Errorf("calcplancost: retrieve max analysis_run failed with %v", err)
+	var run uint
+	fixed := cmd.Int64("pc") == -1
+	if run, err = entity.CreateAnalysisRun("CalcPlanCost", cmd.String("postcode"), cmd.Bool("business"), cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"),
+		cmd.Bool("single"), cmd.String("distributor"), cmd.Int64("batcap"), cmd.Int64("batres"), cmd.Bool("batgrid"), cmd.Int64("batchg"), cmd.Int64("batdsg"),
+		cmd.Int64("maxgrid"), cmd.Int64("maxexport"), fixed, cmd.Int64("fc"), cmd.Int64("pc")); err != nil {
+		logger.Log.Errorf("calcplancost: create analysis run failed with %v", err)
 		return
 	}
 
@@ -210,30 +212,35 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 		// logger.Log.Debugf("calcplancost: Plan %s PlanID %s Daily Charge %s for %d days Solar Feed In %s from %d Wh Import Cost %s Production Feed In %s from net %d Wh Consumption Cost %s", *plan.DisplayName, plan.PlanID, dailyCost, totalDays, solarFeedIn, totalExported, importCost, productionFeedIn, totalProduced, consumptionCost)
 		analysisResult := entity.AnalysisResult{
-			AnalysisRun:      run + 1,
-			AnalysisDateTime: time.Now(),
-			NumberOfDays:     totalDays,
-			NetImported:      convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
-			NetExported:      convertKWHFormatted(decimal.NewFromInt(int64(totalExported))),
-			NetConsumed:      convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
-			NetProduced:      convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
-			BrandName:        plan.BrandName,
-			PlanID:           plan.PlanID,
-			PlanName:         *plan.DisplayName,
-			TotalCost:        importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
-			DailyCharge:      dailyCost.RoundBank(2),                                                  // StringFixedBank(2),
-			DemandCharge:     demandCost.RoundBank(2),                                                 // StringFixedBank(2),
-			ImportCharge:     importCost.RoundBank(2),                                                 // StringFixedBank(2),
-			SolarFeedIn:      solarFeedIn.RoundBank(2),                                                // StringFixedBank(2),
+			AnalysisRunID: run,
+			NumberOfDays:  totalDays,
+			NetImported:   convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
+			NetExported:   convertKWHFormatted(decimal.NewFromInt(int64(totalExported))),
+			NetConsumed:   convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
+			NetProduced:   convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
+			BrandName:     plan.BrandName,
+			PlanID:        plan.PlanID,
+			PlanName:      *plan.DisplayName,
+			TotalCost:     importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
+			DailyCharge:   dailyCost.RoundBank(2),                                                  // StringFixedBank(2),
+			DemandCharge:  demandCost.RoundBank(2),                                                 // StringFixedBank(2),
+			ImportCharge:  importCost.RoundBank(2),                                                 // StringFixedBank(2),
+			SolarFeedIn:   solarFeedIn.RoundBank(2),                                                // StringFixedBank(2),
 
 			TotalCostNet:    consumptionCost.Add(dailyCost).Sub(productionFeedIn).Add(demandCost).RoundBank(2),
 			ImportChargeNet: consumptionCost.RoundBank(2),
 			SolarFeedInNet:  productionFeedIn.RoundBank(2),
 
-			Discounts:  strings.Join(discounts, "\r\n"),
-			Incentives: strings.Join(incentives, "\r\n"),
-			Eligibilty: strings.Join(eligibility, "\r\n"),
+			Discounts:  strings.Join(discounts, "; "),
+			Incentives: strings.Join(incentives, "; "),
+			Eligibilty: strings.Join(eligibility, "; "),
 		}
+
+		if totalNetConsumed == totalNetProduced && totalNetConsumed == 0 {
+			analysisResult.TotalCostNet = decimal.Zero
+			analysisResult.BatteryMinNet = decimal.Zero
+		}
+
 		if err = gorm.G[entity.AnalysisResult](entity.DB()).Create(ctx, &analysisResult); err != nil {
 			logger.Log.Errorf("calcplancost: create analysis result failed with %v", err)
 			return

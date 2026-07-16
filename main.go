@@ -281,20 +281,20 @@ func main() {
 								Required: false,
 								Value:    95,
 							},
-							&cli.BoolFlag{
-								Name:     "usemove",
-								Usage:    "Flag to utilise the movement in move",
-								Required: false,
-								Value:    false,
-							},
-							&cli.StringSliceFlag{
-								Name:     "move",
-								Usage:    "Movement of load from hour to a different hour in Wh.  hh-rem-HH, hh = hour from, rem = amount left, HH = hour to",
-								Required: false,
-								Value: []string{
-									"10-550-11", "11-550-12", "12-980-13", "14-700-10", //  This is the Solar Saver String  Globird is "10-550-12", "11-550-13", "12-980-14", "13-980-10", "14-700-11",
-								},
-							},
+							// &cli.BoolFlag{
+							// 	Name:     "usemove",
+							// 	Usage:    "Flag to utilise the movement in move",
+							// 	Required: false,
+							// 	Value:    false,
+							// },
+							// &cli.StringSliceFlag{
+							// 	Name:     "move",
+							// 	Usage:    "Movement of load from hour to a different hour in Wh.  hh-rem-HH, hh = hour from, rem = amount left, HH = hour to",
+							// 	Required: false,
+							// 	Value: []string{
+							// 		"10-550-11", "11-550-12", "12-980-13", "14-700-10", //  This is the Solar Saver String  Globird is "10-550-12", "11-550-13", "12-980-14", "13-980-10", "14-700-11",
+							// 	},
+							// },
 							&cli.Int64Flag{
 								Name:     "maxgrid",
 								Usage:    "Maximum W to draw from the grid per hour, 10000 is 10kWh and the max allowed on 1 phase",
@@ -321,6 +321,16 @@ func main() {
 							},
 						},
 						Action: commands.ModelPlanCost,
+					},
+				},
+			},
+			{
+				Name: "report",
+				Commands: []*cli.Command{
+					{
+						Name:   "runs",
+						Usage:  "Returns a list of all the previous analysis runs",
+						Action: commands.ReportRuns,
 					},
 				},
 			},

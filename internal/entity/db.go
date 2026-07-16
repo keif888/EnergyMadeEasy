@@ -119,6 +119,8 @@ func MigrateDatabase() (err error) {
 		return err
 	} else if err = createStructure(&WeekdayMeterData{}); err != nil {
 		return err
+	} else if err = createStructure(&AnalysisRun{}); err != nil {
+		return err
 	} else if err = createStructure(&AnalysisResult{}); err != nil {
 		return err
 	} else if err = createStructure(&EnergyPlanReceived{}); err != nil {
