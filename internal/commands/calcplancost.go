@@ -236,7 +236,7 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			Discounts:         strings.Join(discounts, "\n"),
 			Incentives:        strings.Join(incentives, "\n"),
 			Eligibilty:        strings.Join(eligibility, "\n"),
-			EnergyMadeEasyURL: fmt.Sprintf("https://www.energymadeeasy.gov.au/plan?postcode=%s&id=%s", postcode, plan.PlanID),
+			EnergyMadeEasyURL: fmt.Sprintf("https://www.energymadeeasy.gov.au/plan?postcode=%s&id=%s", postcode, plan.PlanID[0:strings.Index(plan.PlanID, "@")-1]),
 		}
 
 		if totalNetConsumed == totalNetProduced && totalNetConsumed == 0 {

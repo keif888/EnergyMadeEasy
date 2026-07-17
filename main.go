@@ -97,12 +97,12 @@ func main() {
 						Action: commands.LoadPlansFile,
 					},
 					{
-						Name:  "enphase",
-						Usage: "Loads enphase csv report data into the database",
+						Name:  "consumption",
+						Usage: "Loads consumption csv report data into the database",
 						Flags: []cli.Flag{
 							&cli.StringFlag{
 								Name:     "input",
-								Usage:    "The csv file containing consumption and usage information from enphase enlighten reports",
+								Usage:    "The csv file containing consumption and usage information from your source",
 								Required: true,
 							},
 							&cli.BoolFlag{
@@ -124,7 +124,7 @@ func main() {
 								Value:    10,
 							},
 						},
-						Action: commands.LoadEnphaseFile,
+						Action: commands.LoadConsumptionFile,
 					},
 					{
 						Name:  "nem",
@@ -350,6 +350,30 @@ func main() {
 							},
 						},
 						Action: commands.ReportRun,
+					},
+					{
+						Name:  "top",
+						Usage: "Returns the list of top n results for one or more runs",
+						Arguments: []cli.Argument{
+							&cli.IntArg{
+								Name:      "results",
+								UsageText: "The top number of results to return the details for",
+							},
+						},
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "orderby",
+								Usage:    "The column to order by",
+								Required: false,
+								Value:    "TotalCostIE",
+							},
+							&cli.IntSliceFlag{
+								Name:     "run",
+								Usage:    "The runs to process",
+								Required: false,
+							},
+						},
+						Action: commands.ReportTop,
 					},
 				},
 			},

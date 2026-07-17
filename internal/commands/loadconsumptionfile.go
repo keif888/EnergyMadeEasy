@@ -15,15 +15,15 @@ import (
 	"gorm.io/gorm"
 )
 
-// LoadEnphaseFile loads a CSV file in enphase format.
-// enphase format is:
+// LoadConsumptionFile loads a CSV file in consumption format.
+// consumption format is:
 // row 0  = Date/Time,Energy Produced (Wh),Energy Consumed (Wh),Exported to Grid (Wh),Imported from Grid (Wh)
 // row 1+ = MM/DD/YYYY HH:MM,0,0,0,0
 // where 0 is a uint
-func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
+func LoadConsumptionFile(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
-	logger.Log.Infoln("loadenphasefile: Logging initiated with level", cmd.String("loglevel"))
-	logger.Log.Debugln("loadenphasefile: Create Database", cmd.String("database"))
+	logger.Log.Infoln("loadconsumptionfile: Logging initiated with level", cmd.String("loglevel"))
+	logger.Log.Debugln("loadconsumptionfile: Create Database", cmd.String("database"))
 	entity.Init(cmd.String("database"))
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
@@ -31,29 +31,29 @@ func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	if err = entity.MigrateDatabase(); err != nil {
-		logger.Log.Errorf("loadenphasefile: database table migration failed with %v", err)
+		logger.Log.Errorf("loadconsumptionfile: database table migration failed with %v", err)
 		return
 	}
 
 	if cmd.Bool("replace") {
 		rows := 0
 		if rows, err = gorm.G[entity.RawMeterData](entity.DB()).Where("record_time IS NOT NULL").Delete(ctx); err != nil {
-			logger.Log.Errorf("loadenphasefile: failed to delete raw meter data %v", err)
+			logger.Log.Errorf("loadconsumptionfile: failed to delete raw meter data %v", err)
 			return
 		}
-		logger.Log.Infof("loadenphasefile: removed %d records due to replace", rows)
+		logger.Log.Infof("loadconsumptionfile: removed %d records due to replace", rows)
 	}
 
 	var csvFile *os.File
 	if csvFile, err = os.Open(cmd.String("input")); err != nil {
-		logger.Log.Errorf("loadenphasefile: failed to read file %s with %v", cmd.String("input"), err)
+		logger.Log.Errorf("loadconsumptionfile: failed to read file %s with %v", cmd.String("input"), err)
 		return
 	}
 	defer csvFile.Close()
 
 	var csvRecords [][]string
 	if csvRecords, err = csv.NewReader(csvFile).ReadAll(); err != nil {
-		logger.Log.Errorf("loadenphasefile: failed to read csv content from file %s with %v", cmd.String("input"), err)
+		logger.Log.Errorf("loadconsumptionfile: failed to read csv content from file %s with %v", cmd.String("input"), err)
 		return
 	}
 
@@ -62,9 +62,9 @@ func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 		var rec1Time time.Time
 		var rec2Time time.Time
 		if rec1Time, err = time.Parse("01/02/2006 15:04", csvRecords[1][0]); err != nil { // MM/DD/YYYY HH:MM
-			logger.Log.Warnf("loadenphasefile: unable to parse %s into time for record %d with error %v", csvRecords[1][0], 1, err)
+			logger.Log.Warnf("loadconsumptionfile: unable to parse %s into time for record %d with error %v", csvRecords[1][0], 1, err)
 		} else if rec2Time, err = time.Parse("01/02/2006 15:04", csvRecords[2][0]); err != nil { // MM/DD/YYYY HH:MM
-			logger.Log.Warnf("loadenphasefile: unable to parse %s into time for record %d with error %v", csvRecords[2][0], 2, err)
+			logger.Log.Warnf("loadconsumptionfile: unable to parse %s into time for record %d with error %v", csvRecords[2][0], 2, err)
 		} else {
 			interval = int((rec2Time.Sub(rec1Time)).Minutes())
 		}
@@ -83,35 +83,35 @@ func LoadEnphaseFile(ctx context.Context, cmd *cli.Command) (err error) {
 			exported := int64(0)
 			imported := int64(0)
 			if recordTime, err = time.Parse("01/02/2006 15:04", row[0]); err != nil { // MM/DD/YYYY HH:MM
-				logger.Log.Warnf("loadenphasefile: unable to parse %s into time for record %d with error %v", row[0], rowNumber, err)
+				logger.Log.Warnf("loadconsumptionfile: unable to parse %s into time for record %d with error %v", row[0], rowNumber, err)
 				errorCount++
 			} else if produced, err = strconv.ParseInt(row[1], 10, 32); err != nil {
-				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[1], rowNumber, err)
+				logger.Log.Warnf("loadconsumptionfile: unable to parse %s into int for record %d with error %v", row[1], rowNumber, err)
 				errorCount++
 			} else if consumed, err = strconv.ParseInt(row[2], 10, 32); err != nil {
-				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[2], rowNumber, err)
+				logger.Log.Warnf("loadconsumptionfile: unable to parse %s into int for record %d with error %v", row[2], rowNumber, err)
 				errorCount++
 			} else if exported, err = strconv.ParseInt(row[3], 10, 32); err != nil {
-				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[3], rowNumber, err)
+				logger.Log.Warnf("loadconsumptionfile: unable to parse %s into int for record %d with error %v", row[3], rowNumber, err)
 				errorCount++
 			} else if imported, err = strconv.ParseInt(row[4], 10, 32); err != nil {
-				logger.Log.Warnf("loadenphasefile: unable to parse %s into int for record %d with error %v", row[4], rowNumber, err)
+				logger.Log.Warnf("loadconsumptionfile: unable to parse %s into int for record %d with error %v", row[4], rowNumber, err)
 				errorCount++
 			} else {
 				data = append(data, entity.RawMeterData{RecordTime: recordTime, Interval: interval, Consumed: int(consumed), Produced: int(produced), Imported: int(imported), Exported: int(exported), Multiplier: 1})
 			}
 		}
 		if errorCount > maxErrors {
-			logger.Log.Error("loadenphasefile: to many warnings encountered")
-			err = fmt.Errorf("loadenphasefile: to many warnings encountered")
+			logger.Log.Error("loadconsumptionfile: to many warnings encountered")
+			err = fmt.Errorf("loadconsumptionfile: to many warnings encountered")
 			return
 		}
 	}
 	if err = gorm.G[entity.RawMeterData](entity.DB()).CreateInBatches(context.Background(), &data, 100); err != nil {
-		logger.Log.Errorf("loadenphasefile: failed to write csv content to database with %v", err)
+		logger.Log.Errorf("loadconsumptionfile: failed to write csv content to database with %v", err)
 		return
 	}
 
-	logger.Log.Infof("loadenphasefile: saved %d records to database with %d warnings", len(data), errorCount)
+	logger.Log.Infof("loadconsumptionfile: saved %d records to database with %d warnings", len(data), errorCount)
 	return nil
 }

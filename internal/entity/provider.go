@@ -15,6 +15,7 @@ type Provider struct {
 	ProviderBrandID string `gorm:"size:30;uniqueIndex;"`
 	ProviderBrand   string `gorm:"size:50"`
 	ProviderName    string `gorm:"size:250"`
+	CRDBrand        string `gorm:"size:50"`
 	Plans           []EnergyPlan
 
 	CreatedAt time.Time
@@ -30,7 +31,7 @@ func (d *Provider) BeforeCreate(tx *gorm.DB) (err error) {
 }
 
 // ProviderFirstOrCreate Retrieves the Provider record (or if not found, creates it)
-func ProviderFirstOrCreate(brand string, brandName string) (provider Provider, err error) {
+func ProviderFirstOrCreate(brand string, brandName string, cdrBrand string) (provider Provider, err error) {
 	ctx := context.Background()
 	provider, err = gorm.G[Provider](DB()).Where("provider_brand_id = ?", brand).First(ctx)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -43,6 +44,7 @@ func ProviderFirstOrCreate(brand string, brandName string) (provider Provider, e
 			ProviderBrandID: brand,
 			ProviderBrand:   brand,
 			ProviderName:    brandName,
+			CRDBrand:        cdrBrand,
 		}
 		err = gorm.G[Provider](DB()).Create(ctx, &provider)
 		if err != nil {

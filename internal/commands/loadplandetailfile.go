@@ -37,7 +37,7 @@ func LoadPlanDetailFile(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	provider, err := entity.ProviderFirstOrCreate(energyPlan.Brand, energyPlan.BrandName)
+	provider, err := entity.ProviderFirstOrCreate(energyPlan.Brand, energyPlan.BrandName, energyPlan.Brand)
 	energyPlan.ProviderID = provider.ID
 	if err = energyPlan.Save(); err != nil {
 		logger.Log.Errorf("loadplandetailfile: plan save failed with %v", err)

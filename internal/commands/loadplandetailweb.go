@@ -37,19 +37,19 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 			return
 		}
 		for _, provider := range providers {
-			if err = loadPlanDetailForProvider(ctx, provider.ProviderBrand, cmd); err != nil {
+			if err = loadPlanDetailForProvider(ctx, provider.ProviderBrand, provider.CRDBrand, cmd); err != nil {
 				logger.Log.Errorf("loadplansweb: unable to get plans for provider %s with %v", provider.ID, err)
 				return
 			}
 		}
 	} else {
-		err = loadPlanDetailForProvider(ctx, providerString, cmd)
+		err = loadPlanDetailForProvider(ctx, providerString, providerString, cmd)
 	}
 
 	return nil
 }
 
-func loadPlanDetailForProvider(ctx context.Context, providerString string, cmd *cli.Command) (err error) {
+func loadPlanDetailForProvider(ctx context.Context, brand string, providerString string, cmd *cli.Command) (err error) {
 	if !slices.Contains(entity.ProviderList, providerString) {
 		logger.Log.Errorf("loadplandetailweb: Provider %s was not found in the provider list", cmd.String("provider"))
 		return
@@ -68,7 +68,7 @@ func loadPlanDetailForProvider(ctx context.Context, providerString string, cmd *
 		Where("id in (?)", entity.DB().Model(&entity.IncludedPostcode{}).
 			Select("energy_plan_id").
 			Where("postcode = ?", cmd.String("postcode"))).
-		Where("brand = ?", providerString).
+		Where("brand = ?", brand).
 		Where("customer_type = ?", customerType).
 		Where("effective_to IS NULL OR effective_to > ?", time.Now()).
 		Find(ctx); err != nil {
@@ -95,7 +95,7 @@ func loadPlanDetailForProvider(ctx context.Context, providerString string, cmd *
 		}
 
 		var provider entity.Provider
-		provider, err = entity.ProviderFirstOrCreate(energyPlan.Brand, energyPlan.BrandName)
+		provider, err = entity.ProviderFirstOrCreate(energyPlan.Brand, energyPlan.BrandName, providerString)
 		energyPlan.ProviderID = provider.ID
 		if err = energyPlan.Save(); err != nil {
 			logger.Log.Errorf("loadplandetailweb: unable to save energy plan with %v", err)

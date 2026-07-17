@@ -156,7 +156,7 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 	var run uint
 	fixed := cmd.Int64("pc") == -1
-	if run, err = entity.CreateAnalysisRun("CalcPlanCost", cmd.String("postcode"), cmd.Bool("business"), cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"),
+	if run, err = entity.CreateAnalysisRun("ModelPlanCost", cmd.String("postcode"), cmd.Bool("business"), cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"),
 		cmd.Bool("single"), cmd.String("distributor"), cmd.Int64("batcap"), cmd.Int64("batres"), cmd.Bool("batgrid"), cmd.Int64("batchg"), cmd.Int64("batdsg"),
 		cmd.Int64("maxgrid"), cmd.Int64("maxexport"), fixed, cmd.Int64("fc"), cmd.Int64("pc")); err != nil {
 		logger.Log.Errorf("calcplancost: create analysis run failed with %v", err)
@@ -377,20 +377,20 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			ImportChargeCP: consumptionCost.RoundBank(2),
 			SolarFeedInCP:  solarFeedInCP.RoundBank(2),
 
-			Discounts:             strings.Join(discounts, "\n"),
-			Incentives:            strings.Join(incentives, "\n"),
-			Eligibilty:            strings.Join(eligibility, "\n"),
-			BatterySize:           batteryCapacity,
-			BatteryReserved:       batteryReserved,
-			BatteryMin:            batteryMinIE,
-			BatteryMinNet:         batteryMinCP,
-			BatteryContributed:    contributeReserved,
-			DynamicContributed:    dynamicContributed,
-			DaysWithImportCost:    daysWithImportCostIE,
-			DaysWithImportCostNet: daysWithImportCostCP,
-			FedFromGrid:           fedFromGridIE,
-			FedFromGridNet:        fedFromGridCP,
-			EnergyMadeEasyURL:     fmt.Sprintf("https://www.energymadeeasy.gov.au/plan?postcode=%s&id=%s", postcode, plan.PlanID),
+			Discounts:            strings.Join(discounts, "\n"),
+			Incentives:           strings.Join(incentives, "\n"),
+			Eligibilty:           strings.Join(eligibility, "\n"),
+			BatterySize:          batteryCapacity,
+			BatteryReserved:      batteryReserved,
+			BatteryMin:           batteryMinIE,
+			BatteryMinNet:        batteryMinCP,
+			BatteryContributed:   contributeReserved,
+			DynamicContributed:   dynamicContributed,
+			DaysWithImportCostIE: daysWithImportCostIE,
+			DaysWithImportCostCP: daysWithImportCostCP,
+			FedFromGridIE:        fedFromGridIE,
+			FedFromGridCP:        fedFromGridCP,
+			EnergyMadeEasyURL:    fmt.Sprintf("https://www.energymadeeasy.gov.au/plan?postcode=%s&id=%s", postcode, plan.PlanID[0:strings.Index(plan.PlanID, "@")-1]),
 		}
 
 		if totalNetConsumed == totalNetProduced && totalNetConsumed == 0 {
@@ -424,7 +424,6 @@ func processImport(todaysUsage decimal.Decimal, imported decimal.Decimal, batter
 		*batteryAvailable = batteryReserved
 	}
 
-	// ToDo: NTR1109341MRE1@EME doesn't appear to charge the battery.  Work out why.
 	if *batteryCharged && batteryAvailable.LessThan(batteryMin) {
 		batteryMin = *batteryAvailable
 	}
@@ -448,7 +447,7 @@ func processImport(todaysUsage decimal.Decimal, imported decimal.Decimal, batter
 	importTariffArray[md.Day][md.Hour].Amount = imported
 	importCost = importCost.Add(importTariffArray[md.Day][md.Hour].Value(*dayImported))
 	*dayImported = dayImported.Add(importTariffArray[md.Day][md.Hour].Amount)
-	if !tariffAmount.Equal(decimal.Zero) && !imported.Equal(decimal.Zero) {
+	if !importTariffArray[md.Day][md.Hour].Value(*dayImported).Equal(decimal.Zero) {
 		*importPaid = true
 	}
 	return imported, batteryMin, tariffAmount, importCost

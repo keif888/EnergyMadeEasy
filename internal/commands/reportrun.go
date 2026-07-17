@@ -36,7 +36,7 @@ func ReportRun(ctx context.Context, cmd *cli.Command) (err error) {
 	case "TotalCostIE":
 		report = report.Order("total_cost_ie")
 	case "TotalCostCP":
-		report = report.Order("total_cost_ie")
+		report = report.Order("total_cost_cp")
 	default:
 		logger.Log.Infof("reportrun: orderby %s is not recognised, using TotalCostIE, supported are TotalCostIE, TotalCostCP", cmd.String("orderby"))
 	}

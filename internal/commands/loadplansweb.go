@@ -39,19 +39,19 @@ func LoadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 			return
 		}
 		for _, provider := range providers {
-			if err = loadPlansForProvider(ctx, provider.ProviderBrand, cmd); err != nil {
+			if err = loadPlansForProvider(ctx, provider.ProviderBrand, provider.CRDBrand, cmd); err != nil {
 				logger.Log.Errorf("loadplansweb: unable to get plans for provider %s with %v", provider.ID, err)
 				return
 			}
 		}
 	} else {
-		err = loadPlansForProvider(ctx, providerString, cmd)
+		err = loadPlansForProvider(ctx, providerString, providerString, cmd)
 	}
 
 	return
 }
 
-func loadPlansForProvider(ctx context.Context, providerString string, cmd *cli.Command) (err error) {
+func loadPlansForProvider(ctx context.Context, brand string, providerString string, cmd *cli.Command) (err error) {
 	if !slices.Contains(entity.ProviderList, providerString) {
 		logger.Log.Errorf("loadplansweb: Provider %s was not found in the provider list", cmd.String("provider"))
 		return fmt.Errorf("loadplansweb: Provider %s was not found in the provider list", cmd.String("provider"))
@@ -86,7 +86,7 @@ func loadPlansForProvider(ctx context.Context, providerString string, cmd *cli.C
 
 		provider := entity.Provider{}
 		for _, plan := range *energyPlans {
-			provider, err = entity.ProviderFirstOrCreate(plan.Brand, plan.BrandName)
+			provider, err = entity.ProviderFirstOrCreate(plan.Brand, plan.BrandName, providerString)
 			plan.ProviderID = provider.ID
 			if err = plan.Save(); err != nil {
 				logger.Log.Errorln("loadplansweb: unable to save plan", err)
@@ -113,7 +113,7 @@ func loadPlansForProvider(ctx context.Context, providerString string, cmd *cli.C
 	}
 
 	if _, err = gorm.G[entity.EnergyPlans](entity.DB()).
-		Where("brand = ?", providerString).
+		Where("brand = ?", brand).
 		Where("effective_to IS NULL").
 		Where("plan_id NOT IN (SELECT plan_id FROM energy_plan_receiveds)").
 		Update(ctx, "effective_to", validToDate); err != nil {

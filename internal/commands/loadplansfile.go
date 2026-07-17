@@ -46,7 +46,7 @@ func LoadPlansFile(ctx context.Context, cmd *cli.Command) (err error) {
 	provider := entity.Provider{}
 	records := 0
 	for _, plan := range *energyPlans {
-		provider, err = entity.ProviderFirstOrCreate(plan.Brand, plan.BrandName)
+		provider, err = entity.ProviderFirstOrCreate(plan.Brand, plan.BrandName, plan.BrandName)
 		plan.ProviderID = provider.ID
 		if err = plan.Save(); err != nil {
 			logger.Log.Errorln("loadplansfile: unable to save plan", err)

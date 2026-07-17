@@ -31,15 +31,15 @@ type AnalysisResult struct {
 	Incentives string
 	Eligibilty string
 
-	BatterySize           decimal.Decimal `gorm:"type:NUMERIC"`
-	BatteryReserved       decimal.Decimal `gorm:"type:NUMERIC"`
-	BatteryMin            decimal.Decimal `gorm:"type:NUMERIC"`
-	BatteryMinNet         decimal.Decimal `gorm:"type:NUMERIC"`
-	BatteryContributed    decimal.Decimal `gorm:"type:NUMERIC"`
-	DynamicContributed    decimal.Decimal `gorm:"type:NUMERIC"`
-	DaysWithImportCost    int
-	DaysWithImportCostNet int
-	FedFromGrid           bool
-	FedFromGridNet        bool
-	EnergyMadeEasyURL     string
+	BatterySize          decimal.Decimal `gorm:"type:NUMERIC"`
+	BatteryReserved      decimal.Decimal `gorm:"type:NUMERIC"`
+	BatteryMin           decimal.Decimal `gorm:"type:NUMERIC"`
+	BatteryMinNet        decimal.Decimal `gorm:"type:NUMERIC"`
+	BatteryContributed   decimal.Decimal `gorm:"type:NUMERIC"`
+	DynamicContributed   decimal.Decimal `gorm:"type:NUMERIC"`
+	DaysWithImportCostIE int
+	DaysWithImportCostCP int
+	FedFromGridIE        bool
+	FedFromGridCP        bool
+	EnergyMadeEasyURL    string
 }

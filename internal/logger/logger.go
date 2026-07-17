@@ -19,7 +19,6 @@ func Init(level string) {
 
 		// Configure global settings
 		Log.SetFormatter(&logrus.TextFormatter{FullTimestamp: true, DisableColors: false, TimestampFormat: "2006-01-02 15:04:05"})
-		Log.SetLevel(logrus.DebugLevel) // ToDo: Allow override of this
 		Log.SetOutput(os.Stdout)
 
 		// Parse and set the log level
