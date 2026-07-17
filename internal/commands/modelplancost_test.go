@@ -105,7 +105,7 @@ func TestModelPlanCost(t *testing.T) {
 			}
 			result, err := gorm.G[entity.AnalysisResult](entity.DB()).First(ctx)
 			assert.NoError(t, err)
-			assert.True(t, tt.wantTotalCost.Equal(result.TotalCost), "TotalCost expect %s got %s", tt.wantTotalCost, result.TotalCost)
+			assert.True(t, tt.wantTotalCost.Equal(result.TotalCostIE), "TotalCost expect %s got %s", tt.wantTotalCost, result.TotalCostIE)
 			assert.True(t, tt.wantDailyCharge.Equal(result.DailyCharge), "DailyCharge expect %s got %s", tt.wantDailyCharge, result.DailyCharge)
 			assert.True(t, tt.wantBatterySize.Equal(result.BatterySize), "BatterySize expect %s got %s", tt.wantBatterySize, result.BatterySize)
 			assert.True(t, tt.wantBatteryMin.Equal(result.BatteryMin), "BatteryMin expect %s got %s", tt.wantBatteryMin, result.BatteryMin)

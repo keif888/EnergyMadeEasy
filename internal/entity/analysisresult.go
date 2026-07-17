@@ -7,26 +7,30 @@ import (
 
 type AnalysisResult struct {
 	gorm.Model
-	AnalysisRunID         uint `gorm:"index"`
-	NumberOfDays          int
-	NetImported           decimal.Decimal `gorm:"type:NUMERIC"`
-	NetExported           decimal.Decimal `gorm:"type:NUMERIC"`
-	NetConsumed           decimal.Decimal `gorm:"type:NUMERIC"`
-	NetProduced           decimal.Decimal `gorm:"type:NUMERIC"`
-	BrandName             string
-	PlanID                string
-	PlanName              string
-	TotalCost             decimal.Decimal `gorm:"type:NUMERIC"`
-	DailyCharge           decimal.Decimal `gorm:"type:NUMERIC"`
-	DemandCharge          decimal.Decimal `gorm:"type:NUMERIC"`
-	ImportCharge          decimal.Decimal `gorm:"type:NUMERIC"`
-	SolarFeedIn           decimal.Decimal `gorm:"type:NUMERIC"`
-	TotalCostNet          decimal.Decimal `gorm:"type:NUMERIC"`
-	ImportChargeNet       decimal.Decimal `gorm:"type:NUMERIC"`
-	SolarFeedInNet        decimal.Decimal `gorm:"type:NUMERIC"`
-	Discounts             string
-	Incentives            string
-	Eligibilty            string
+	AnalysisRunID uint `gorm:"index"`
+	NumberOfDays  int
+	NetImported   decimal.Decimal `gorm:"type:NUMERIC"`
+	NetExported   decimal.Decimal `gorm:"type:NUMERIC"`
+	NetConsumed   decimal.Decimal `gorm:"type:NUMERIC"`
+	NetProduced   decimal.Decimal `gorm:"type:NUMERIC"`
+	BrandName     string
+	PlanID        string
+	PlanName      string
+	DailyCharge   decimal.Decimal `gorm:"type:NUMERIC"`
+	DemandCharge  decimal.Decimal `gorm:"type:NUMERIC"`
+
+	TotalCostIE    decimal.Decimal `gorm:"type:NUMERIC"`
+	ImportChargeIE decimal.Decimal `gorm:"type:NUMERIC"`
+	SolarFeedInIE  decimal.Decimal `gorm:"type:NUMERIC"`
+
+	TotalCostCP    decimal.Decimal `gorm:"type:NUMERIC"`
+	ImportChargeCP decimal.Decimal `gorm:"type:NUMERIC"`
+	SolarFeedInCP  decimal.Decimal `gorm:"type:NUMERIC"`
+
+	Discounts  string
+	Incentives string
+	Eligibilty string
+
 	BatterySize           decimal.Decimal `gorm:"type:NUMERIC"`
 	BatteryReserved       decimal.Decimal `gorm:"type:NUMERIC"`
 	BatteryMin            decimal.Decimal `gorm:"type:NUMERIC"`
@@ -37,4 +41,5 @@ type AnalysisResult struct {
 	DaysWithImportCostNet int
 	FedFromGrid           bool
 	FedFromGridNet        bool
+	EnergyMadeEasyURL     string
 }

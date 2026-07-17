@@ -17,8 +17,8 @@ import (
 // ReportRuns generates a textual report on the analysis runs that have been made by the system.
 func ReportRuns(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
-	logger.Log.Infoln("modelplancost: logging initiated with level", cmd.String("loglevel"))
-	logger.Log.Debugln("modelplancost: create database", cmd.String("database"))
+	logger.Log.Infoln("reportruns: logging initiated with level", cmd.String("loglevel"))
+	logger.Log.Debugln("reportruns: create database", cmd.String("database"))
 	entity.Init(cmd.String("database"))
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
@@ -26,13 +26,13 @@ func ReportRuns(ctx context.Context, cmd *cli.Command) (err error) {
 	}
 
 	if err = entity.MigrateDatabase(); err != nil {
-		logger.Log.Errorf("modelplancost: database table migration failed with %v", err)
+		logger.Log.Errorf("reportruns: database table migration failed with %v", err)
 		return
 	}
 
-	runs := []ReportRun{}
+	runs := []ReportRunDetail{}
 	if err = gorm.G[entity.AnalysisRun](entity.DB()).Scan(ctx, &runs); err != nil {
-		logger.Log.Errorf("modelplancost: get runs failed with %v", err)
+		logger.Log.Errorf("reportruns: get runs failed with %v", err)
 		return
 	}
 
@@ -48,7 +48,7 @@ func ReportRuns(ctx context.Context, cmd *cli.Command) (err error) {
 }
 
 // ReportRun is the columns that are needed for this report, which excludes some from the base table.
-type ReportRun struct {
+type ReportRunDetail struct {
 	ID                       uint
 	AnalysisDateTime         time.Time
 	Type                     string

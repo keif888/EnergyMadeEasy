@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -93,8 +94,9 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	// entity.SetDebug()
 
 	var plans []entity.EnergyPlan
+	postcode := cmd.String("postcode")
 
-	if plans, err = getPlans(customerType, cmd.String("postcode"), cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"), cmd.Bool("single"), cmd.String("distributor"), ctx); err != nil {
+	if plans, err = getPlans(customerType, postcode, cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"), cmd.Bool("single"), cmd.String("distributor"), ctx); err != nil {
 		logger.Log.Errorf("calcplancost: selecting plans failed with %v", err)
 		return
 	}
@@ -212,32 +214,33 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 		// logger.Log.Debugf("calcplancost: Plan %s PlanID %s Daily Charge %s for %d days Solar Feed In %s from %d Wh Import Cost %s Production Feed In %s from net %d Wh Consumption Cost %s", *plan.DisplayName, plan.PlanID, dailyCost, totalDays, solarFeedIn, totalExported, importCost, productionFeedIn, totalProduced, consumptionCost)
 		analysisResult := entity.AnalysisResult{
-			AnalysisRunID: run,
-			NumberOfDays:  totalDays,
-			NetImported:   convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
-			NetExported:   convertKWHFormatted(decimal.NewFromInt(int64(totalExported))),
-			NetConsumed:   convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
-			NetProduced:   convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
-			BrandName:     plan.BrandName,
-			PlanID:        plan.PlanID,
-			PlanName:      *plan.DisplayName,
-			TotalCost:     importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
-			DailyCharge:   dailyCost.RoundBank(2),                                                  // StringFixedBank(2),
-			DemandCharge:  demandCost.RoundBank(2),                                                 // StringFixedBank(2),
-			ImportCharge:  importCost.RoundBank(2),                                                 // StringFixedBank(2),
-			SolarFeedIn:   solarFeedIn.RoundBank(2),                                                // StringFixedBank(2),
+			AnalysisRunID:  run,
+			NumberOfDays:   totalDays,
+			NetImported:    convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
+			NetExported:    convertKWHFormatted(decimal.NewFromInt(int64(totalExported))),
+			NetConsumed:    convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
+			NetProduced:    convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
+			BrandName:      plan.BrandName,
+			PlanID:         plan.PlanID,
+			PlanName:       *plan.DisplayName,
+			TotalCostIE:    importCost.Add(dailyCost).Sub(solarFeedIn).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
+			DailyCharge:    dailyCost.RoundBank(2),                                                  // StringFixedBank(2),
+			DemandCharge:   demandCost.RoundBank(2),                                                 // StringFixedBank(2),
+			ImportChargeIE: importCost.RoundBank(2),                                                 // StringFixedBank(2),
+			SolarFeedInIE:  solarFeedIn.RoundBank(2),                                                // StringFixedBank(2),
 
-			TotalCostNet:    consumptionCost.Add(dailyCost).Sub(productionFeedIn).Add(demandCost).RoundBank(2),
-			ImportChargeNet: consumptionCost.RoundBank(2),
-			SolarFeedInNet:  productionFeedIn.RoundBank(2),
+			TotalCostCP:    consumptionCost.Add(dailyCost).Sub(productionFeedIn).Add(demandCost).RoundBank(2),
+			ImportChargeCP: consumptionCost.RoundBank(2),
+			SolarFeedInCP:  productionFeedIn.RoundBank(2),
 
-			Discounts:  strings.Join(discounts, "; "),
-			Incentives: strings.Join(incentives, "; "),
-			Eligibilty: strings.Join(eligibility, "; "),
+			Discounts:         strings.Join(discounts, "\n"),
+			Incentives:        strings.Join(incentives, "\n"),
+			Eligibilty:        strings.Join(eligibility, "\n"),
+			EnergyMadeEasyURL: fmt.Sprintf("https://www.energymadeeasy.gov.au/plan?postcode=%s&id=%s", postcode, plan.PlanID),
 		}
 
 		if totalNetConsumed == totalNetProduced && totalNetConsumed == 0 {
-			analysisResult.TotalCostNet = decimal.Zero
+			analysisResult.TotalCostCP = decimal.Zero
 			analysisResult.BatteryMinNet = decimal.Zero
 		}
 

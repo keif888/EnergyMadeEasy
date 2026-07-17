@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"strings"
 	"time"
@@ -75,14 +76,14 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	populateNet := true
+	populateCP := true
 	var maxConsumed int
 	if err = gorm.G[entity.HourlyMeterData](entity.DB()).Select("MAX(consumed)").Row(context.Background()).Scan(&maxConsumed); err != nil {
 		logger.Log.Errorf("modelplancost: get max consumed failed with %v", err)
 		return
 	}
 	if maxConsumed == 0 {
-		populateNet = false
+		populateCP = false
 	}
 
 	/*
@@ -171,8 +172,9 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 	// entity.SetDebug()
 
+	postcode := cmd.String("postcode")
 	var plans []entity.EnergyPlan
-	if plans, err = getPlans(customerType, cmd.String("postcode"), cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"), cmd.Bool("single"), cmd.String("distributor"), ctx); err != nil {
+	if plans, err = getPlans(customerType, postcode, cmd.String("plan"), cmd.Bool("cl"), cmd.Bool("demand"), cmd.Bool("single"), cmd.String("distributor"), ctx); err != nil {
 		logger.Log.Errorf("modelplancost: selecting plans failed with %v", err)
 		return
 	}
@@ -198,43 +200,41 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		}
 
 		// Start with a 50% charged battery for analysis.
-		batteryAvailableBase := batteryCapacity.Div(onehundred).Mul(decimal.NewFromInt(50))
-		batteryAvailableNet := batteryCapacity.Div(onehundred).Mul(decimal.NewFromInt(50))
-		batteryMinBase := decimal.NewFromInt(math.MaxInt32)
-		batteryMinNet := decimal.NewFromInt(math.MaxInt32)
-		batteryChargedBase := false
-		batteryChargedNet := false
-		daysWithImportCostBase := 0
-		daysWithImportCostNet := 0
+		batteryAvailableIE := batteryCapacity.Div(onehundred).Mul(decimal.NewFromInt(50))
+		batteryAvailableCP := batteryCapacity.Div(onehundred).Mul(decimal.NewFromInt(50))
+		batteryMinIE := decimal.NewFromInt(math.MaxInt32)
+		batteryMinCP := decimal.NewFromInt(math.MaxInt32)
+		batteryChargedIE := false
+		batteryChargedCP := false
+		daysWithImportCostIE := 0
+		daysWithImportCostCP := 0
 
-		solarFeedInBase, importCost, solarFeedInNet, consumptionCost, dailyCost, demandCost := decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero
-		daySolarFeedInBase, daySolarFeedInNet, dayImported, dayConsumed := decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero
-		totalExported, totalExportedNet, totalImported, totalNetProduced, totalNetConsumed, totalDays := 0, 0, 0, 0, 0, 0
+		solarFeedInIE, solarFeedInCP, importCost, consumptionCost, dailyCost, demandCost := decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero
+		daySolarFeedInIE, daySolarFeedInCP, dayImported, dayConsumed := decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero
+		totalExportedIE, totalExportedCP, totalImported, totalNetProduced, totalNetConsumed, totalDays := 0, 0, 0, 0, 0, 0
 		lastDate := time.Now()
 		maxDemand := 0
 		lastMonth := -1
 		positiveImport := false
-		importPaidBase, importPaidNet := false, false
-		yesterdaysUsageBase := decimal.Zero
-		todaysUsageBase := decimal.Zero
-		yesterdaysUsageNet := decimal.Zero
-		todaysUsageNet := decimal.Zero
+		importPaidIE, importPaidCP := false, false
+		yesterdaysUsageIE := decimal.Zero
+		todaysUsageIE := decimal.Zero
+		yesterdaysUsageCP := decimal.Zero
+		todaysUsageCP := decimal.Zero
 		usageResetToday := false
 		allowBatteryExport := false
-		fedFromGrid, fedFromGridNet := false, false
+		fedFromGridIE, fedFromGridCP := false, false
 		for i, br := range bestRate {
 			if br.GreaterThan(cheapestRate[i]) {
 				allowBatteryExport = true
 			}
 		}
 		if !allowBatteryExport {
-			logger.Log.Infof("modelplancost: plan %s does not allow solar export as it is price prohibitive", plan.PlanID)
+			logger.Log.Infof("modelplancost: plan %s does not allow battery export as it is price prohibitive", plan.PlanID)
 		}
 
 		// Now loop through each day and calculate the $.
 		for _, md := range usage {
-			// logger.Log.Debugf("tracking 01: %s, %d, %d, %d, %s, %s, %s, %s", md.RecordDate, md.Hour, totalImported, totalExported, dailyCost, solarFeedIn, productionFeedIn, batteryAvailableBase)
-
 			if demandPositiveRate {
 				// We have changed month.
 				if int(md.RecordDate.Month()) != lastMonth {
@@ -248,7 +248,6 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 								demandCost = demandCost.Add(demandTariffArray[workingDate.Weekday()][j].Value(decimal.Zero))
 							}
 						}
-						// logger.Log.Debugf("demand: %s, %d, %s", md.RecordDate, maxDemand, demandCost)
 					}
 					lastMonth = int(md.RecordDate.Month())
 					maxDemand = 0
@@ -263,26 +262,26 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 					}
 				}
 
-				if importPaidBase {
-					daysWithImportCostBase++
+				if importPaidIE {
+					daysWithImportCostIE++
 				}
-				if importPaidNet {
-					daysWithImportCostNet++
+				if importPaidCP {
+					daysWithImportCostCP++
 				}
 
-				daySolarFeedInBase = decimal.Zero
-				daySolarFeedInNet = decimal.Zero
+				daySolarFeedInIE = decimal.Zero
+				daySolarFeedInCP = decimal.Zero
 				dayImported = decimal.Zero
 				dayConsumed = decimal.Zero
 				positiveImport = false
-				importPaidBase = false
-				importPaidNet = false
+				importPaidIE = false
+				importPaidCP = false
 				usageResetToday = false
 				allowBatteryExport = bestRate[md.Day].GreaterThan(cheapestRate[md.Day])
 			}
 			netProduced := 0
 			netConsumed := 0
-			if populateNet {
+			if populateCP {
 				if md.Produced > md.Consumed {
 					netProduced = md.Produced - md.Consumed
 				} else {
@@ -293,18 +292,18 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			}
 			if solarPositiveRate {
 				exported := decimal.NewFromInt(int64(md.Exported)).Div(onethousand) // To kWh
-				processSolar(md, solarTariffArray, bestRate, maxExport, useDynamic, allowBatteryExport, batteryCapacity, batteryReserved, contributeReserved, batteryChargeEffiency, batteryDishargeEffiency, dynamicContributed, &exported, &batteryAvailableBase, yesterdaysUsageBase, &solarFeedInBase, &daySolarFeedInBase, &totalExported, &batteryChargedBase)
-				if populateNet {
+				processSolar(md, solarTariffArray, bestRate, maxExport, useDynamic, allowBatteryExport, batteryCapacity, batteryReserved, contributeReserved, batteryChargeEffiency, batteryDishargeEffiency, dynamicContributed, &exported, &batteryAvailableIE, yesterdaysUsageIE, &solarFeedInIE, &daySolarFeedInIE, &totalExportedIE, &batteryChargedIE)
+				if populateCP {
 					exported = decimal.NewFromInt(int64(netProduced)).Div(onethousand)
-					processSolar(md, solarTariffArray, bestRate, maxExport, useDynamic, allowBatteryExport, batteryCapacity, batteryReserved, contributeReserved, batteryChargeEffiency, batteryDishargeEffiency, dynamicContributed, &exported, &batteryAvailableNet, yesterdaysUsageNet, &solarFeedInNet, &daySolarFeedInNet, &totalExportedNet, &batteryChargedNet)
+					processSolar(md, solarTariffArray, bestRate, maxExport, useDynamic, allowBatteryExport, batteryCapacity, batteryReserved, contributeReserved, batteryChargeEffiency, batteryDishargeEffiency, dynamicContributed, &exported, &batteryAvailableCP, yesterdaysUsageCP, &solarFeedInCP, &daySolarFeedInCP, &totalExportedCP, &batteryChargedCP)
 				}
 
 				tariffAmount := solarTariffArray[md.Day][md.Hour].Value(decimal.Zero)
 				if !usageResetToday && tariffAmount.Equal(bestRate[md.Day]) {
-					yesterdaysUsageBase = todaysUsageBase
-					todaysUsageBase = decimal.Zero
-					yesterdaysUsageNet = todaysUsageNet
-					todaysUsageNet = decimal.Zero
+					yesterdaysUsageIE = todaysUsageIE
+					todaysUsageIE = decimal.Zero
+					yesterdaysUsageCP = todaysUsageCP
+					todaysUsageCP = decimal.Zero
 					usageResetToday = true
 				}
 			}
@@ -312,10 +311,9 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			if importPositiveRate {
 				imported := decimal.NewFromInt(int64(md.Imported)).Div(onethousand) // To kWh
 				var tariffAmount decimal.Decimal
-				imported, batteryMinBase, tariffAmount, importCost = processImport(todaysUsageBase, imported, &batteryAvailableBase, batteryDishargeEffiency, batteryReserved, &batteryChargedBase, batteryMinBase, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayImported, &importPaidBase, &fedFromGrid)
+				imported, batteryMinIE, tariffAmount, importCost = processImport(todaysUsageIE, imported, &batteryAvailableIE, batteryDishargeEffiency, batteryReserved, &batteryChargedIE, batteryMinIE, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayImported, &importPaidIE, &fedFromGridIE)
 
 				totalImported += int(imported.Mul(onethousand).IntPart()) // To Wh
-				// logger.Log.Debugf("tracking 07: %s, %d, %d, %d, %s, %s, %s, %s", md.RecordDate, md.Hour, totalImported, totalExported, dailyCost, solarFeedIn, productionFeedIn, batteryAvailableBase)
 
 				if !imported.Equal(decimal.Zero) {
 					positiveImport = true
@@ -330,16 +328,15 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 					}
 				}
 
-				if populateNet {
-
+				if populateCP {
 					imported = decimal.NewFromInt(int64(netConsumed)).Div(onethousand)
-					imported, batteryMinNet, tariffAmount, importCost = processImport(todaysUsageNet, imported, &batteryAvailableNet, batteryDishargeEffiency, batteryReserved, &batteryChargedNet, batteryMinNet, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayConsumed, &importPaidNet, &fedFromGridNet)
+					imported, batteryMinCP, tariffAmount, importCost = processImport(todaysUsageCP, imported, &batteryAvailableCP, batteryDishargeEffiency, batteryReserved, &batteryChargedCP, batteryMinCP, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayConsumed, &importPaidCP, &fedFromGridCP)
 
 					importTariffArray[md.Day][md.Hour].Amount = imported
 					consumptionCost = consumptionCost.Add(importTariffArray[md.Day][md.Hour].Value(dayConsumed))
 					dayConsumed = dayConsumed.Add(importTariffArray[md.Day][md.Hour].Amount)
 					if !tariffAmount.Equal(decimal.Zero) && !imported.Equal(decimal.Zero) {
-						importPaidNet = true
+						importPaidCP = true
 					}
 				}
 			}
@@ -360,45 +357,44 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			}
 		}
 
-		// logger.Log.Debugf("modelplancost: Plan %s PlanID %s Daily Charge %s for %d days Solar Feed In %s from %d Wh Import Cost %s Production Feed In %s from net %d Wh Consumption Cost %s", *plan.DisplayName, plan.PlanID, dailyCost, totalDays, solarFeedIn, totalExported, importCost, productionFeedIn, totalProduced, consumptionCost)
-
 		analysisResult := entity.AnalysisResult{
-			AnalysisRunID: run,
-			NumberOfDays:  totalDays,
-			NetImported:   convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
-			NetExported:   convertKWHFormatted(decimal.NewFromInt(int64(totalExported))),
-			NetConsumed:   convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
-			NetProduced:   convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
-			BrandName:     plan.BrandName,
-			PlanID:        plan.PlanID,
-			PlanName:      *plan.DisplayName,
-			TotalCost:     importCost.Add(dailyCost).Sub(solarFeedInBase).Add(demandCost).RoundBank(2), // .StringFixedBank(2),
-			DailyCharge:   dailyCost.RoundBank(2),                                                      // StringFixedBank(2),
-			DemandCharge:  demandCost.RoundBank(2),                                                     // StringFixedBank(2),
-			ImportCharge:  importCost.RoundBank(2),                                                     // StringFixedBank(2),
-			SolarFeedIn:   solarFeedInBase.RoundBank(2),                                                // StringFixedBank(2),
+			AnalysisRunID:  run,
+			NumberOfDays:   totalDays,
+			NetImported:    convertKWHFormatted(decimal.NewFromInt(int64(totalImported))),
+			NetExported:    convertKWHFormatted(decimal.NewFromInt(int64(totalExportedIE))),
+			NetConsumed:    convertKWHFormatted(decimal.NewFromInt(int64(totalNetConsumed))),
+			NetProduced:    convertKWHFormatted(decimal.NewFromInt(int64(totalNetProduced))),
+			BrandName:      plan.BrandName,
+			PlanID:         plan.PlanID,
+			PlanName:       *plan.DisplayName,
+			DailyCharge:    dailyCost.RoundBank(2),
+			TotalCostIE:    importCost.Add(dailyCost).Sub(solarFeedInIE).Add(demandCost).RoundBank(2),
+			DemandCharge:   demandCost.RoundBank(2),
+			ImportChargeIE: importCost.RoundBank(2),
+			SolarFeedInIE:  solarFeedInIE.RoundBank(2),
 
-			TotalCostNet:    consumptionCost.Add(dailyCost).Sub(solarFeedInNet).Add(demandCost).RoundBank(2),
-			ImportChargeNet: consumptionCost.RoundBank(2),
-			SolarFeedInNet:  solarFeedInNet.RoundBank(2),
+			TotalCostCP:    consumptionCost.Add(dailyCost).Sub(solarFeedInCP).Add(demandCost).RoundBank(2),
+			ImportChargeCP: consumptionCost.RoundBank(2),
+			SolarFeedInCP:  solarFeedInCP.RoundBank(2),
 
-			Discounts:             strings.Join(discounts, "\r\n"),
-			Incentives:            strings.Join(incentives, "\r\n"),
-			Eligibilty:            strings.Join(eligibility, "\r\n"),
+			Discounts:             strings.Join(discounts, "\n"),
+			Incentives:            strings.Join(incentives, "\n"),
+			Eligibilty:            strings.Join(eligibility, "\n"),
 			BatterySize:           batteryCapacity,
 			BatteryReserved:       batteryReserved,
-			BatteryMin:            batteryMinBase,
-			BatteryMinNet:         batteryMinNet,
+			BatteryMin:            batteryMinIE,
+			BatteryMinNet:         batteryMinCP,
 			BatteryContributed:    contributeReserved,
 			DynamicContributed:    dynamicContributed,
-			DaysWithImportCost:    daysWithImportCostBase,
-			DaysWithImportCostNet: daysWithImportCostNet,
-			FedFromGrid:           fedFromGrid,
-			FedFromGridNet:        fedFromGridNet,
+			DaysWithImportCost:    daysWithImportCostIE,
+			DaysWithImportCostNet: daysWithImportCostCP,
+			FedFromGrid:           fedFromGridIE,
+			FedFromGridNet:        fedFromGridCP,
+			EnergyMadeEasyURL:     fmt.Sprintf("https://www.energymadeeasy.gov.au/plan?postcode=%s&id=%s", postcode, plan.PlanID),
 		}
 
 		if totalNetConsumed == totalNetProduced && totalNetConsumed == 0 {
-			analysisResult.TotalCostNet = decimal.Zero
+			analysisResult.TotalCostCP = decimal.Zero
 			analysisResult.BatteryMinNet = decimal.Zero
 		}
 

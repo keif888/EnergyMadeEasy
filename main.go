@@ -332,6 +332,25 @@ func main() {
 						Usage:  "Returns a list of all the previous analysis runs",
 						Action: commands.ReportRuns,
 					},
+					{
+						Name:  "run",
+						Usage: "Returns the list of results for a specific run",
+						Arguments: []cli.Argument{
+							&cli.IntArg{
+								Name:      "runnumber",
+								UsageText: "The run number to return the details for",
+							},
+						},
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "orderby",
+								Usage:    "The column to order by",
+								Required: false,
+								Value:    "TotalCostIE",
+							},
+						},
+						Action: commands.ReportRun,
+					},
 				},
 			},
 		},
