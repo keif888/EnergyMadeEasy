@@ -131,8 +131,7 @@ func MigrateDatabase() (err error) {
 
 func createStructure(table interface{}) error {
 	if err := DB().AutoMigrate(table); err != nil {
-		emelog.Log.Errorln("create of table failed ", reflect.TypeOf(table).Name())
-		emelog.Log.Errorln(err.Error())
+		emelog.Log.Errorf("create of table %s failed with %v", reflect.TypeOf(table).Elem(), err)
 		return err
 	}
 	return nil

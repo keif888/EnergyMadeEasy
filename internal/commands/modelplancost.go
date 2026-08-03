@@ -35,12 +35,12 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	startDateStr := ""
 	endDateStr := ""
 
-	if err = gorm.G[entity.HourlyMeterData](entity.DB()).Select("MAX(record_date)").Row(context.Background()).Scan(&endDateStr); err != nil {
+	if err = gorm.G[entity.HourlyMeterData](entity.DB()).Select("COALESCE(MAX(record_date), '2999-12-31')").Row(context.Background()).Scan(&endDateStr); err != nil {
 		logger.Log.Errorf("modelplancost: get max record time for end date failed with %v", err)
 		return
 	}
 
-	if endDate, err = time.Parse("2006-01-02", endDateStr); err != nil {
+	if endDate, err = time.Parse("2006-01-02T15:04:05Z", endDateStr); err != nil {
 		logger.Log.Errorf("modelplancost: unable to parse date %s with %v", endDateStr, err)
 		return
 	}
@@ -50,7 +50,7 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	if startDate, err = time.Parse("2006-01-02", startDateStr); err != nil {
+	if startDate, err = time.Parse("2006-01-02T15:04:05Z", startDateStr); err != nil {
 		logger.Log.Errorf("modelplancost: unable to parse date %s with %v", startDateStr, err)
 		return
 	}
@@ -61,7 +61,7 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			return
 		}
 
-		if startDate, err = time.Parse("2006-01-02", startDateStr); err != nil {
+		if startDate, err = time.Parse("2006-01-02T15:04:05Z", startDateStr); err != nil {
 			logger.Log.Errorf("modelplancost: unable to parse date %s with %v", startDateStr, err)
 			return
 		}
