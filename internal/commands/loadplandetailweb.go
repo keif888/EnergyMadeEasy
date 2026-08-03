@@ -81,7 +81,7 @@ func loadPlanDetailForProvider(ctx context.Context, brand string, providerString
 	for _, plan := range plans {
 		logger.Log.Infof("loadplandetailweb: loading %s %s", plan.PlanID, *plan.DisplayName)
 		var planDetail entity.JSONEnergyPlanDetailV3
-		if planDetail, err = entity.GetPlan(providerString, plan.PlanID); err != nil {
+		if planDetail, err = entity.GetPlan(providerString, plan.PlanID, ""); err != nil {
 			logger.Log.Errorf("loadplandetailweb: getting plans failed with %v", err)
 			continue
 		}

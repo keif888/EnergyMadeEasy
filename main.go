@@ -34,7 +34,7 @@ func main() {
 				Commands: []*cli.Command{
 					{
 						Name:  "plan",
-						Usage: "Loads plan for a specific provider from Energy Made Easy with filtering",
+						Usage: "Loads plan details from Energy Made Easy with filtering",
 						Flags: []cli.Flag{
 							&cli.StringFlag{
 								Name:     "provider",
@@ -143,6 +143,33 @@ func main() {
 							},
 						},
 						Action: commands.LoadNem12File,
+					},
+				},
+			},
+			{
+				Name: "save",
+				Commands: []*cli.Command{
+					{
+						Name:  "plan",
+						Usage: "Saves specific plan details from Energy Made Easy",
+						Flags: []cli.Flag{
+							&cli.StringFlag{
+								Name:     "provider",
+								Usage:    "The name of the provider that the plan belongs to",
+								Required: true,
+							},
+							&cli.StringFlag{
+								Name:     "planid",
+								Usage:    "The planid for the plan to save",
+								Required: true,
+							},
+							&cli.StringFlag{
+								Name:     "output",
+								Usage:    "The file name to write the json plan details to",
+								Required: true,
+							},
+						},
+						Action: commands.SavePlanDetailWeb,
 					},
 				},
 			},
