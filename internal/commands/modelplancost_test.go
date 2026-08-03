@@ -35,7 +35,7 @@ func TestModelPlanCost(t *testing.T) {
 			wantBatteryMin  decimal.Decimal
 			wantImported    decimal.Decimal
 		}{
-			name: "Bat21Res20GridFC75OneDay",
+			name: "Bat21Res20GridFC75",
 			cmd: &cli.Command{
 				Flags: []cli.Flag{
 					&cli.StringFlag{
@@ -67,6 +67,10 @@ func TestModelPlanCost(t *testing.T) {
 						Value: 75,
 					},
 					&cli.Int64Flag{
+						Name:  "pc",
+						Value: -1,
+					},
+					&cli.Int64Flag{
 						Name:  "batres",
 						Value: 20,
 					},
@@ -78,6 +82,14 @@ func TestModelPlanCost(t *testing.T) {
 						Name:  "maxexport",
 						Value: 5000,
 					},
+					&cli.Int64Flag{
+						Name:  "batchg",
+						Value: 100,
+					},
+					&cli.Int64Flag{
+						Name:  "batdsg",
+						Value: 100,
+					},
 				},
 			},
 			wantErr:         false,
@@ -86,6 +98,70 @@ func TestModelPlanCost(t *testing.T) {
 			wantBatterySize: decimal.RequireFromString("21"),
 			wantBatteryMin:  decimal.RequireFromString("9.683"),
 			wantImported:    decimal.RequireFromString("13.788"),
+		}, {
+			name: "Bat24Res20GridFC85",
+			cmd: &cli.Command{
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "database",
+						Value: testDBName,
+					},
+					&cli.StringFlag{
+						Name:  "loglevel",
+						Value: "info",
+					},
+					&cli.StringFlag{
+						Name:  "postcode",
+						Value: "4157",
+					},
+					&cli.StringFlag{
+						Name:  "plan",
+						Value: "GLO1127668MRE2@EME",
+					},
+					&cli.Int64Flag{
+						Name:  "batcap",
+						Value: 24,
+					},
+					&cli.BoolFlag{
+						Name:  "batgrid",
+						Value: true,
+					},
+					&cli.Int64Flag{
+						Name:  "fc",
+						Value: 85,
+					},
+					&cli.Int64Flag{
+						Name:  "pc",
+						Value: -1,
+					},
+					&cli.Int64Flag{
+						Name:  "batres",
+						Value: 20,
+					},
+					&cli.Int64Flag{
+						Name:  "maxgrid",
+						Value: 9500,
+					},
+					&cli.Int64Flag{
+						Name:  "maxexport",
+						Value: 5000,
+					},
+					&cli.Int64Flag{
+						Name:  "batchg",
+						Value: 100,
+					},
+					&cli.Int64Flag{
+						Name:  "batdsg",
+						Value: 100,
+					},
+				},
+			},
+			wantErr:         false,
+			wantTotalCost:   decimal.RequireFromString("3.61"),
+			wantDailyCharge: decimal.RequireFromString("3.96"),
+			wantBatterySize: decimal.RequireFromString("24"),
+			wantBatteryMin:  decimal.RequireFromString("14.333"),
+			wantImported:    decimal.RequireFromString("12.902"),
 		},
 	}
 	for _, tt := range tests {
