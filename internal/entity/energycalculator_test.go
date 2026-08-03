@@ -106,8 +106,8 @@ func TestEnergyCalculator_Value(t *testing.T) {
 }
 
 func TestNewEnergyCalculator(t *testing.T) {
-	var eightInt int = 8
-	var tenInt int = 10
+	var eightDecimal decimal.Decimal = decimal.NewFromInt(8)
+	var tenDecimal decimal.Decimal = decimal.NewFromInt(10)
 	tests := []struct {
 		name string // description of this test case
 		// Named input parameters for target function.
@@ -159,7 +159,7 @@ func TestNewEnergyCalculator(t *testing.T) {
 			rs: []entity.Rate{
 				{
 					UnitPrice: "0.15",
-					Volume:    &eightInt,
+					Volume:    &eightDecimal,
 				},
 				{
 					UnitPrice: "0.05",
@@ -187,14 +187,14 @@ func TestNewEnergyCalculator(t *testing.T) {
 			rs: []entity.Rate{
 				{
 					UnitPrice: "0.15",
-					Volume:    &eightInt,
+					Volume:    &eightDecimal,
 				},
 				{
 					UnitPrice: "0.01",
 				},
 				{
 					UnitPrice: "0.05",
-					Volume:    &tenInt,
+					Volume:    &tenDecimal,
 				},
 			},
 			addGST:  false,
@@ -223,14 +223,14 @@ func TestNewEnergyCalculator(t *testing.T) {
 			rs: []entity.Rate{
 				{
 					UnitPrice: "0.15",
-					Volume:    &eightInt,
+					Volume:    &eightDecimal,
 				},
 				{
 					UnitPrice: "0.01",
 				},
 				{
 					UnitPrice: "0.05",
-					Volume:    &tenInt,
+					Volume:    &tenDecimal,
 				},
 			},
 			addGST:  true,

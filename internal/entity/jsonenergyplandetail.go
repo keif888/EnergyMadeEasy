@@ -11,6 +11,7 @@ import (
 	"github.com/jinzhu/copier"
 	"github.com/keif888/eme/internal/helpers"
 	"github.com/keif888/eme/internal/logger"
+	"github.com/shopspring/decimal"
 )
 
 type JSONEnergyPlanDetailV3 struct {
@@ -77,9 +78,9 @@ type JSONEnergyPlanContractFull struct {
 			Description       *string `json:"description"`
 			DailySupplyCharge *string `json:"dailySupplyCharge"`
 			Rates             []struct {
-				UnitPrice   string  `json:"unitPrice"`
-				MeasureUnit *string `json:"measureUnit"`
-				Volume      *int    `json:"volume"`
+				UnitPrice   string           `json:"unitPrice"`
+				MeasureUnit *string          `json:"measureUnit"`
+				Volume      *decimal.Decimal `json:"volume"`
 			} `json:"rates"`
 			Period *string `json:"period"`
 		} `json:"singleRate"`
@@ -88,9 +89,9 @@ type JSONEnergyPlanContractFull struct {
 			Description       *string `json:"description"`
 			DailySupplyCharge *string `json:"dailySupplyCharge"`
 			Rates             []struct {
-				UnitPrice   string  `json:"unitPrice"`
-				MeasureUnit *string `json:"measureUnit"`
-				Volume      *int    `json:"volume"`
+				UnitPrice   string           `json:"unitPrice"`
+				MeasureUnit *string          `json:"measureUnit"`
+				Volume      *decimal.Decimal `json:"volume"`
 			} `json:"rates"`
 			Period    *string `json:"period"`
 			TimeOfUse []struct {
@@ -163,9 +164,9 @@ type JSONEnergyPlanContractFull struct {
 		TariffUType  string  `json:"tariffUType"`
 		SingleTariff *struct {
 			Rates []struct {
-				UnitPrice   string  `json:"unitPrice"`
-				MeasureUnit *string `json:"measureUnit"`
-				Volume      int     `json:"volume"`
+				UnitPrice   string          `json:"unitPrice"`
+				MeasureUnit *string         `json:"measureUnit"`
+				Volume      decimal.Decimal `json:"volume"`
 			} `json:"rates"`
 			Period string `json:"period"`
 		} `json:"singleTariff"`
@@ -173,9 +174,9 @@ type JSONEnergyPlanContractFull struct {
 			Type        string `json:"type"`
 			DisplayName string `json:"displayName"`
 			Rates       []struct {
-				UnitPrice   string  `json:"unitPrice"`
-				MeasureUnit *string `json:"measureUnit"`
-				Volume      int     `json:"volume"`
+				UnitPrice   string          `json:"unitPrice"`
+				MeasureUnit *string         `json:"measureUnit"`
+				Volume      decimal.Decimal `json:"volume"`
 			} `json:"rates"`
 			Period         string `json:"period"`
 			TimeVariations []struct {
@@ -193,9 +194,9 @@ type JSONEnergyPlanContractFull struct {
 		DailySupplyChargeType    string  `json:"dailySupplyChargeType"`
 		DailySupplyCharge        string  `json:"dailySupplyCharge"`
 		BandedDailySupplyCharges *[]struct {
-			UnitPrice   string  `json:"unitPrice"`
-			MeasureUnit *string `json:"measureUnit"`
-			Volume      int     `json:"volume"`
+			UnitPrice   string          `json:"unitPrice"`
+			MeasureUnit *string         `json:"measureUnit"`
+			Volume      decimal.Decimal `json:"volume"`
 		} `json:"bandedDailySupplyCharges"`
 		TimeZone       *string `json:"timeZone"`
 		RateBlockUType string  `json:"rateBlockUType"`
@@ -204,9 +205,9 @@ type JSONEnergyPlanContractFull struct {
 			Description      *string `json:"description"`
 			GeneralUnitPrice *string `json:"generalUnitPrice"`
 			Rates            []struct {
-				UnitPrice   string  `json:"unitPrice"`
-				MeasureUnit *string `json:"measureUnit"`
-				Volume      *int    `json:"volume"` // ToDo: NEX1119449SRE1@EME has 27.4 in this field and errors out.
+				UnitPrice   string           `json:"unitPrice"`
+				MeasureUnit *string          `json:"measureUnit"`
+				Volume      *decimal.Decimal `json:"volume"` // ToDo: NEX1119449SRE1@EME has 27.4 in this field and errors out.
 			} `json:"rates"`
 			Period string `json:"period"`
 		} `json:"singleRate"`
@@ -214,9 +215,9 @@ type JSONEnergyPlanContractFull struct {
 			DisplayName string `json:"displayName"`
 			Description string `json:"description"`
 			Rates       []struct {
-				UnitPrice   string  `json:"unitPrice"`
-				MeasureUnit *string `json:"measureUnit"`
-				Volume      *int    `json:"volume"`
+				UnitPrice   string           `json:"unitPrice"`
+				MeasureUnit *string          `json:"measureUnit"`
+				Volume      *decimal.Decimal `json:"volume"`
 			} `json:"rates"`
 			Period    string `json:"period"`
 			TimeOfUse []struct {
@@ -427,7 +428,7 @@ func PopulateEnergyPlanContract(jepcf *JSONEnergyPlanContractFull) (epcf *Energy
 	return epcf, nil
 }
 
-func GetPlan(provider string, planID string) (plan JSONEnergyPlanDetailV3, err error) {
+func GetPlan(provider string, planID string, outputFileName string) (plan JSONEnergyPlanDetailV3, err error) {
 	client := &http.Client{
 		Timeout: 30 * time.Second,
 	}
@@ -464,6 +465,12 @@ func GetPlan(provider string, planID string) (plan JSONEnergyPlanDetailV3, err e
 	}
 
 	plan = JSONEnergyPlanDetailV3{}
+	if outputFileName != "" {
+		if err = os.WriteFile(outputFileName, body, os.ModePerm); err != nil {
+			logger.Log.Errorf("getplan: failed to write body to %s with %v", outputFileName, err)
+			return
+		}
+	}
 	err = json.Unmarshal(body, &plan)
 	if err != nil {
 		logger.Log.Errorf("getplan: failed to unmarshal body: %v\n", err)

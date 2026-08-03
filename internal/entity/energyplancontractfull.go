@@ -2,6 +2,7 @@ package entity
 
 import (
 	"github.com/keif888/eme/internal/dbid"
+	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
 )
 
@@ -150,9 +151,9 @@ func (d *TimeOfUse) BeforeCreate(tx *gorm.DB) (err error) {
 
 type Rate struct {
 	Model
-	UnitPrice   string  `json:"unitPrice"`
-	MeasureUnit *string `gorm:"default:KWH;" json:"measureUnit"`
-	Volume      *int    `json:"volume"`
+	UnitPrice   string           `json:"unitPrice"`
+	MeasureUnit *string          `gorm:"default:KWH;" json:"measureUnit"`
+	Volume      *decimal.Decimal `gorm:"type:NUMERIC" json:"volume"`
 	SourceID    string
 	SourceField string
 }
@@ -353,9 +354,9 @@ func (d *TariffPeriod) BeforeCreate(tx *gorm.DB) (err error) {
 
 type BandedDailySupplyCharge struct {
 	Model
-	UnitPrice      string `json:"unitPrice"`
-	MeasureUnit    string `gorm:"default:DAYS" json:"measureUnit"`
-	Volume         int    `json:"volume"`
+	UnitPrice      string          `json:"unitPrice"`
+	MeasureUnit    string          `gorm:"default:DAYS" json:"measureUnit"`
+	Volume         decimal.Decimal `gorm:"type:NUMERIC" json:"volume"`
 	TariffPeriodID string
 }
 

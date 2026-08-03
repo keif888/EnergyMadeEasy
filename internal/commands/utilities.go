@@ -2,8 +2,12 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"math"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/keif888/eme/internal/entity"
@@ -85,48 +89,6 @@ func getPlans(customerType string, postcode string, plan string, controlledLoad 
 	query = query.Where("PlanDetail.has_demand = ?", demand)
 	query = query.Where("PlanDetail.has_single_rate = ?", singleRate)
 
-	// if controlledLoad {
-	// 	query = query.Joins(clause.InnerJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-	// 		db.Omit("*")
-	// 		return nil
-	// 	})
-	// } else {
-	// 	query = query.Joins(clause.LeftJoin.Association("PlanDetail.ElectricityContract.ControlledLoads").As("cl"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-	// 		db.Omit("*")
-	// 		return nil
-	// 	}).Where("cl.id IS NULL")
-	// }
-
-	// if demand {
-	// 	// Gorm Generics can't InnerJoin to many2many.  So fall back to traditional
-	// 	query = query.
-	// 		Where("ep.id IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
-	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
-	// 			Joins("INNER JOIN demand_charges AS dc ON tariff_periods.id = dc.tariff_period_id").
-	// 			Select("pctp.energy_plan_contract_full_id"))
-	// } else {
-	// 	// Gorm Generics can't InnerJoin to many2many.  So fall back to traditional
-	// 	query = query.
-	// 		Where("ep.id NOT IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
-	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
-	// 			Joins("INNER JOIN demand_charges AS dc ON tariff_periods.id = dc.tariff_period_id").
-	// 			Select("pctp.energy_plan_contract_full_id"))
-	// }
-
-	// if singleRate {
-	// 	query = query.
-	// 		Where("ep.id IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
-	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
-	// 			Joins("INNER JOIN single_rates AS sr ON tariff_periods.id = sr.rate_source_id").
-	// 			Select("pctp.energy_plan_contract_full_id"))
-	// } else {
-	// 	query = query.
-	// 		Where("ep.id NOT IN (?)", entity.DB().Model(&entity.TariffPeriod{}).
-	// 			Joins("INNER JOIN plancontract_tariffperiods AS pctp ON pctp.tariff_period_id = tariff_periods.id").
-	// 			Joins("INNER JOIN single_rates AS sr ON tariff_periods.id = sr.rate_source_id").
-	// 			Select("pctp.energy_plan_contract_full_id"))
-	// }
-
 	if len(distributor) > 0 {
 		// Why aren't we using gorm generics here?  Because I can't get it to work for many2many joins.
 		// It doesn't create the required intermediate joins between the three tables in many2many.
@@ -164,13 +126,12 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 	var epd entity.EnergyPlanDetail
 	if epd, err = gorm.G[entity.EnergyPlanDetail](entity.DB()).
 		Preload("ElectricityContract", nil).
-		// In my case I have no controlled loads, so ignore them
-		// Preload("ElectricityContract.ControlledLoads", nil).
-		// Preload("ElectricityContract.ControlledLoads.SingleRate", nil).
-		// Preload("ElectricityContract.ControlledLoads.TimeOfUseRates", nil).
-		// Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.Rates", nil).
-		// Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.TimeOfUses", nil).
-		// Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.TimeOfUses.Days", nil).
+		Preload("ElectricityContract.ControlledLoads", nil).
+		Preload("ElectricityContract.ControlledLoads.SingleRate", nil).
+		Preload("ElectricityContract.ControlledLoads.TimeOfUseRates", nil).
+		Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.Rates", nil).
+		Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.TimeOfUses", nil).
+		Preload("ElectricityContract.ControlledLoads.TimeOfUseRates.TimeOfUses.Days", nil).
 		Preload("ElectricityContract.Discounts", nil).
 		Preload("ElectricityContract.Incentives", nil).
 		Preload("ElectricityContract.Eligibility", nil).
@@ -316,9 +277,9 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 						dailySupplyCharge = append(dailySupplyCharge, SupplyCharge{Amount: decimal.Zero, StartMonth: 1, EndMonth: 12})
 					} else {
 						amount = amount.Mul(gst)
-						dailySupplyCharge = append(dailySupplyCharge, SupplyCharge{Amount: amount, StartMonth: int(runningDate.Month()), EndMonth: int(runningDate.AddDate(0, 0, bdsc.Volume).Month())})
+						dailySupplyCharge = append(dailySupplyCharge, SupplyCharge{Amount: amount, StartMonth: int(runningDate.Month()), EndMonth: int(runningDate.AddDate(0, 0, int(bdsc.Volume.IntPart())).Month())})
 					}
-					runningDate = runningDate.AddDate(0, 0, bdsc.Volume)
+					runningDate = runningDate.AddDate(0, 0, int(bdsc.Volume.IntPart()))
 				}
 			} else {
 				if amount, err := decimal.NewFromString(*tps.DailySupplyCharge); err != nil {
@@ -395,23 +356,23 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 						logger.Log.Warningf("populatetariffsforplan: plan %s has unparsable end time %s with %v", plan.PlanID, dc.EndTime, err)
 					}
 
-					minDemand := 0
-					maxDemand := 0
+					minDemand := decimal.Zero
+					maxDemand := decimal.Zero
 					if dc.MinDemand != nil && len(*dc.MinDemand) > 0 {
 						if value, err := decimal.NewFromString(*dc.MinDemand); err != nil {
 							logger.Log.Errorf("populatetariffsforplan: plan %s has unparsable min demand %s with %v", plan.PlanID, *dc.MinDemand, err)
 						} else {
-							minDemand = int(value.Mul(onethousand).IntPart())
+							minDemand = value.Mul(onethousand)
 						}
 					}
 					if dc.MaxDemand != nil && len(*dc.MaxDemand) > 0 {
 						if value, err := decimal.NewFromString(*dc.MaxDemand); err != nil {
 							logger.Log.Errorf("populatetariffsforplan: plan %s has unparsable max demand %s with %v", plan.PlanID, *dc.MaxDemand, err)
 						} else {
-							maxDemand = int(value.Mul(onethousand).IntPart())
+							maxDemand = value.Mul(onethousand)
 						}
 					}
-					volume := maxDemand - 1
+					volume := maxDemand.Sub(one)
 					rate := entity.Rate{UnitPrice: dc.Amount, Volume: &minDemand}
 					zeroRate := entity.Rate{UnitPrice: "0.00", Volume: &volume}
 
@@ -498,4 +459,60 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 		}
 	}
 	return
+}
+
+func fileExists(tgt string) bool {
+	_, err := os.Stat(tgt)
+	return !errors.Is(err, os.ErrNotExist)
+}
+
+func CopyFile(src string, dst string, overwrite bool) error {
+	// Make sure source file exists
+	if !fileExists(src) {
+		return fmt.Errorf("file %s does not exist", src)
+	}
+
+	// Create target folder if needed
+	dstFolder := filepath.Dir(dst)
+	if err := os.MkdirAll(dst, os.ModeDir); err != nil {
+		return fmt.Errorf("folder %s was unable to be created with %v", dstFolder, err)
+	}
+
+	// Make sure that target doesn't exist, and if it does, overwrite is specified and actionable
+	switch {
+	case overwrite && fileExists(dst):
+		if err := os.Remove(dst); err != nil {
+			return fmt.Errorf("file %s unable to be deleted with %v", dst, err)
+		}
+	case !overwrite && fileExists(dst):
+		return fmt.Errorf("file %s exists, but overwrite not true", dst)
+	}
+
+	// Open the source file (defering close)
+	sFile, err := os.Open(src)
+	if err != nil {
+		return fmt.Errorf("file %s was unable to open with %v", src, err)
+	}
+	defer sFile.Close()
+
+	// Create the destination (defering close)
+	dFile, err := os.Create(dst)
+	if err != nil {
+		return fmt.Errorf("file %s was unable to create with %v", dst, err)
+	}
+	defer dFile.Close()
+
+	// Copy the content
+	_, err = io.Copy(dFile, sFile)
+	if err != nil {
+		return fmt.Errorf("file %s was unable to copy with %v", dst, err)
+	}
+
+	// Force the write to disk
+	err = dFile.Sync()
+	if err != nil {
+		return fmt.Errorf("file %s was unable to sync with %v", dst, err)
+	}
+
+	return nil
 }

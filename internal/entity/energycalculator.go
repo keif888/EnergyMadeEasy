@@ -65,10 +65,10 @@ func NewEnergyCalculator(rs []Rate, addGST bool) (min decimal.Decimal, max decim
 	for _, r := range rs {
 		cr := CalculatorRate{}
 		if r.Volume != nil {
-			if *r.Volume == 0 {
+			if *r.Volume == decimal.Zero {
 				cr.Volume = decimal.NewFromInt(math.MaxInt32)
 			} else {
-				cr.Volume = decimal.NewFromInt(int64(*r.Volume))
+				cr.Volume = *r.Volume
 			}
 		} else {
 			cr.Volume = decimal.NewFromInt(math.MaxInt32)
