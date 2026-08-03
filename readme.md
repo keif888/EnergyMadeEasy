@@ -352,5 +352,3 @@ time="2026-07-17 23:57:17" level=info msg="reportrun: logging initiated with lev
 The data from Energy Made Easy is only as good as that provided by the retailers.  Although the data model allows a retailer to state that they will pay you 34 cents per kWh that you generate between 7pm and 8:59pm with a cap of 15 kWh, and then reduce the rate paid to 5 cents per kWh uncapped, not all retailers will enter the data correctly.
 
 The data model allows the retailers to put text comments about Discounts, Incentives and Eligibilty.  This program does NOT take that into account.  
-
-Some retailers have a decimal point in the volume field of single rates, which this program doesn't currently handle.  
