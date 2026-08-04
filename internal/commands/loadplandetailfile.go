@@ -13,7 +13,10 @@ func LoadPlanDetailFile(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("loadplandetailfile: Logging initiated with level", cmd.String("loglevel"))
 	logger.Log.Debugln("loadplandetailfile: Create Database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("loadplandetailfile: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -33,11 +36,15 @@ func LoadPlanDetailFile(ctx context.Context, cmd *cli.Command) (err error) {
 
 	energyPlan, energyPlanDetail, err := plan.PopulateEnergyPlan()
 	if err != nil {
-		logger.Log.Errorln("loadplandetailfile: unable to populate plan details", err)
+		logger.Log.Errorf("loadplandetailfile: unable to populate plan details with %v", err)
 		return
 	}
 
 	provider, err := entity.ProviderFirstOrCreate(energyPlan.Brand, energyPlan.BrandName, energyPlan.Brand)
+	if err != nil {
+		logger.Log.Errorf("loadplandetailfile: unable to create energy provider with %v", err)
+		return
+	}
 	energyPlan.ProviderID = provider.ID
 	if err = energyPlan.Save(); err != nil {
 		logger.Log.Errorf("loadplandetailfile: plan save failed with %v", err)

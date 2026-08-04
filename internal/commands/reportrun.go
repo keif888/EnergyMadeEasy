@@ -19,7 +19,10 @@ func ReportRun(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("reportrun: logging initiated with level", cmd.String("loglevel"))
 	logger.Log.Debugln("reportrun: create database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("reportrun: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -81,8 +84,14 @@ func ReportRun(ctx context.Context, cmd *cli.Command) (err error) {
 		"DemandCharge", "TotalCostIE", "ImportChargeIE", "SolarFeedInIE", "TotalCostCP", "ImportChargeCP", "SolarFeedInCP",
 		"DiscountsIncentivesEligibilty", "PlanURL",
 	})
-	table.Bulk(runs)
-	table.Render()
+	if err = table.Bulk(runs); err != nil {
+		logger.Log.Errorf("reportrun: bulk failed with %v", err)
+		return
+	}
+	if err = table.Render(); err != nil {
+		logger.Log.Errorf("reportrun: render failed with %v", err)
+		return
+	}
 	return
 }
 

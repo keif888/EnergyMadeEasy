@@ -18,7 +18,10 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("calcplancost: logging initiated with level", cmd.String("loglevel"))
 	logger.Log.Debugln("calcplancost: create database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("calcplancost: database initialisation failed with  %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -110,7 +113,7 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	for _, plan := range plans {
 		var discounts, incentives, eligibility []string
 		var solarTariffArray, importTariffArray, demandTariffArray [7][24]entity.EnergyCalculator
-		var solarPositiveRate, importPositiveRate, demandPositiveRate bool = false, false, false
+		var solarPositiveRate, importPositiveRate, demandPositiveRate bool
 		var dailySupplyCharge []SupplyCharge
 
 		warning := false

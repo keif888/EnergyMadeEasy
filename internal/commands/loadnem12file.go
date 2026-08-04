@@ -34,7 +34,10 @@ func LoadNem12File(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("loadnem12file: Logging initiated with level", cmd.String("loglevel"))
 	logger.Log.Debugln("loadnem12file: Create Database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("loadnem12file: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -59,7 +62,9 @@ func LoadNem12File(ctx context.Context, cmd *cli.Command) (err error) {
 		logger.Log.Errorf("loadnem12file: failed to read file %s with %v", cmd.String("input"), err)
 		return
 	}
-	defer csvFile.Close()
+	defer func() {
+		_ = csvFile.Close()
+	}()
 
 	var csvRecords [][]string
 	csvR := csv.NewReader(csvFile)
@@ -72,7 +77,7 @@ func LoadNem12File(ctx context.Context, cmd *cli.Command) (err error) {
 	if len(csvRecords) > 2 {
 		if csvRecords[len(csvRecords)-1][0] != "900" {
 			logger.Log.Errorf("loadnem12file: last line is not formatted correctly.  Expected 900 got %s", strings.Join(csvRecords[len(csvRecords)-1], ","))
-			return fmt.Errorf("loadnem12file: last line is not formatted correctly.")
+			return fmt.Errorf("loadnem12file: last line is not formatted correctly")
 		}
 	}
 
@@ -85,18 +90,18 @@ func LoadNem12File(ctx context.Context, cmd *cli.Command) (err error) {
 		if rowNumber == 0 {
 			if row[0] != "100" {
 				logger.Log.Errorf("loadnem12file: 100 line on row 0 is not formatted correctly.  Expected 100,... got %s", strings.Join(row, ","))
-				return fmt.Errorf("loadnem12file: 100 line on row 0 is not formatted correctly.")
+				return fmt.Errorf("loadnem12file: 100 line on row 0 is not formatted correctly")
 			}
 			if row[1] != "NEM12" {
 				logger.Log.Errorf("loadnem12file: 100 line on row 0 is not formatted correctly.  Expected 100,NEM12,... got %s", strings.Join(row, ","))
-				return fmt.Errorf("loadnem12file: 100 line on row 0 is not formatted correctly.")
+				return fmt.Errorf("loadnem12file: 100 line on row 0 is not formatted correctly")
 			}
 		} else {
 			switch row[0] {
 			case "200":
 				if len(row) != 10 {
 					logger.Log.Errorf("loadnem12file: 200 line on row %d is not formatted correctly.  Expected 200,NMI,Config,Register,Suffix,Stream,UoM,Interval,NextRead, got %s", rowNumber, strings.Join(row, ","))
-					return fmt.Errorf("loadnem12file: 200 line is not formatted correctly.")
+					return fmt.Errorf("loadnem12file: 200 line is not formatted correctly")
 				}
 				if !strings.Contains("e1e2b1", strings.ToLower(row[4])) {
 					logger.Log.Warningf("loadnem12file: 200 line on row %d has Suffix (%s) that is not supported.  Ignoring data for this Suffix.", rowNumber, row[4])
@@ -194,9 +199,9 @@ func populateDataFromNem12(i int, row []string, rowNumber int, meterType string,
 	imp := 0
 	exp := 0
 	cl := 0
-	value := decimal.Zero
+	var value decimal.Decimal
 	if value, err = decimal.NewFromString(row[i]); err != nil {
-		logger.Log.Errorf("loadnem12file: 300 line on row %d is not formatted correctly, %s could not be converted to decimal.", rowNumber, row[i])
+		logger.Log.Errorf("loadnem12file: 300 line on row %d is not formatted correctly, %s could not be converted to decimal", rowNumber, row[i])
 		return err
 	}
 	switch meterType {

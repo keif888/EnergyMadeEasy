@@ -19,7 +19,10 @@ func LoadPlansWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Log.Infoln("loadplansweb: Logging initiated with level", cmd.String("loglevel"))
 
 	logger.Log.Debugln("loadplansweb: Create Database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("loadplansweb: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -73,7 +76,7 @@ func loadPlansForProvider(ctx context.Context, brand string, providerString stri
 		}
 		totalPages = plans.Meta.TotalPages
 
-		energyPlans := &entity.EnergyPlans{}
+		var energyPlans *entity.EnergyPlans
 		energyPlans, err = plans.PopulateEnergyPlans()
 		if err != nil {
 			logger.Log.Errorln("loadplansweb: unable to populate plans", err)
@@ -87,9 +90,13 @@ func loadPlansForProvider(ctx context.Context, brand string, providerString stri
 		provider := entity.Provider{}
 		for _, plan := range *energyPlans {
 			provider, err = entity.ProviderFirstOrCreate(plan.Brand, plan.BrandName, providerString)
+			if err != nil {
+				logger.Log.Errorf("loadplansweb: unable to create provider with %v", err)
+				return
+			}
 			plan.ProviderID = provider.ID
 			if err = plan.Save(); err != nil {
-				logger.Log.Errorln("loadplansweb: unable to save plan", err)
+				logger.Log.Errorf("loadplansweb: unable to save plan with %v", err)
 				return
 			}
 			receivedPlans[plan.PlanID] = entity.EnergyPlanReceived{PlanID: plan.PlanID}

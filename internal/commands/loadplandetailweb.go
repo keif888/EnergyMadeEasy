@@ -17,7 +17,10 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Log.Infoln("loadplandetailweb: Logging initiated with level", cmd.String("loglevel"))
 
 	logger.Log.Debugln("loadplandetailweb: Create Database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("loadplandetailweb: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -43,7 +46,10 @@ func LoadPlanDetailWeb(ctx context.Context, cmd *cli.Command) (err error) {
 			}
 		}
 	} else {
-		err = loadPlanDetailForProvider(ctx, providerString, providerString, cmd)
+		if err = loadPlanDetailForProvider(ctx, providerString, providerString, cmd); err != nil {
+			logger.Log.Errorf("loadplansweb: unable to get plans for provider %s with %v", providerString, err)
+			return
+		}
 	}
 
 	return nil
@@ -96,6 +102,10 @@ func loadPlanDetailForProvider(ctx context.Context, brand string, providerString
 
 		var provider entity.Provider
 		provider, err = entity.ProviderFirstOrCreate(energyPlan.Brand, energyPlan.BrandName, providerString)
+		if err != nil {
+			logger.Log.Errorf("loadplandetailweb: unable to create provider with %v", err)
+			return
+		}
 		energyPlan.ProviderID = provider.ID
 		if err = energyPlan.Save(); err != nil {
 			logger.Log.Errorf("loadplandetailweb: unable to save energy plan with %v", err)

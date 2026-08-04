@@ -16,7 +16,10 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("rolluprawmeterdata: logging initiated with level", cmd.String("loglevel"))
 	logger.Log.Debugln("rolluprawmeterdata: create database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("rolluprawmeterdata: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()

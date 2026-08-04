@@ -24,7 +24,10 @@ func LoadConsumptionFile(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("loadconsumptionfile: Logging initiated with level", cmd.String("loglevel"))
 	logger.Log.Debugln("loadconsumptionfile: Create Database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("loadconsumptionfile: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -49,7 +52,9 @@ func LoadConsumptionFile(ctx context.Context, cmd *cli.Command) (err error) {
 		logger.Log.Errorf("loadconsumptionfile: failed to read file %s with %v", cmd.String("input"), err)
 		return
 	}
-	defer csvFile.Close()
+	defer func() {
+		_ = csvFile.Close()
+	}()
 
 	var csvRecords [][]string
 	if csvRecords, err = csv.NewReader(csvFile).ReadAll(); err != nil {

@@ -19,7 +19,10 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	logger.Init(cmd.String("loglevel"))
 	logger.Log.Infoln("modelplancost: logging initiated with level", cmd.String("loglevel"))
 	logger.Log.Debugln("modelplancost: create database", cmd.String("database"))
-	entity.Init(cmd.String("database"))
+	if err = entity.Init(cmd.String("database")); err != nil {
+		logger.Log.Errorf("modelplancost: database init failed with %v", err)
+		return
+	}
 
 	if strings.ToLower(cmd.String("loglevel")) == "debug" {
 		entity.SetDebug()
@@ -186,7 +189,7 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	for _, plan := range plans {
 		var discounts, incentives, eligibility []string
 		var solarTariffArray, importTariffArray, demandTariffArray [7][24]entity.EnergyCalculator
-		var solarPositiveRate, importPositiveRate, demandPositiveRate bool = false, false, false
+		var solarPositiveRate, importPositiveRate, demandPositiveRate bool
 		var dailySupplyCharge []SupplyCharge
 		var cheapestRate [7]decimal.Decimal
 		var bestRate [7]decimal.Decimal
@@ -311,7 +314,7 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			if importPositiveRate {
 				imported := decimal.NewFromInt(int64(md.Imported)).Div(onethousand) // To kWh
 				var tariffAmount decimal.Decimal
-				imported, batteryMinIE, tariffAmount, importCost = processImport(todaysUsageIE, imported, &batteryAvailableIE, batteryDishargeEffiency, batteryReserved, &batteryChargedIE, batteryMinIE, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayImported, &importPaidIE, &fedFromGridIE)
+				imported, batteryMinIE, _, importCost = processImport(&todaysUsageIE, imported, &batteryAvailableIE, batteryDishargeEffiency, batteryReserved, &batteryChargedIE, batteryMinIE, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayImported, &importPaidIE, &fedFromGridIE)
 
 				totalImported += int(imported.Mul(onethousand).IntPart()) // To Wh
 
@@ -330,7 +333,7 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 
 				if populateCP {
 					imported = decimal.NewFromInt(int64(netConsumed)).Div(onethousand)
-					imported, batteryMinCP, tariffAmount, importCost = processImport(todaysUsageCP, imported, &batteryAvailableCP, batteryDishargeEffiency, batteryReserved, &batteryChargedCP, batteryMinCP, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayConsumed, &importPaidCP, &fedFromGridCP)
+					imported, batteryMinCP, tariffAmount, importCost = processImport(&todaysUsageCP, imported, &batteryAvailableCP, batteryDishargeEffiency, batteryReserved, &batteryChargedCP, batteryMinCP, importTariffArray, md, gridTopup, batteryCapacity, cheapestRate, maxGrid, batteryChargeEffiency, importCost, &dayConsumed, &importPaidCP, &fedFromGridCP)
 
 					importTariffArray[md.Day][md.Hour].Amount = imported
 					consumptionCost = consumptionCost.Add(importTariffArray[md.Day][md.Hour].Value(dayConsumed))
@@ -408,12 +411,12 @@ func ModelPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 	return nil
 }
 
-func processImport(todaysUsage decimal.Decimal, imported decimal.Decimal, batteryAvailable *decimal.Decimal, batteryDishargeEffiency decimal.Decimal,
+func processImport(todaysUsage *decimal.Decimal, imported decimal.Decimal, batteryAvailable *decimal.Decimal, batteryDishargeEffiency decimal.Decimal,
 	batteryReserved decimal.Decimal, batteryCharged *bool, batteryMin decimal.Decimal,
 	importTariffArray [7][24]entity.EnergyCalculator, md entity.HourlyMeterData, gridTopup bool,
 	batteryCapacity decimal.Decimal, cheapestRate [7]decimal.Decimal, maxGrid decimal.Decimal,
 	batteryChargeEffiency decimal.Decimal, importCost decimal.Decimal, dayImported *decimal.Decimal, importPaid *bool, fedFromGrid *bool) (decimal.Decimal, decimal.Decimal, decimal.Decimal, decimal.Decimal) {
-	todaysUsage = todaysUsage.Add(imported) // Grab all non battery charging imports
+	*todaysUsage = todaysUsage.Add(imported) // Grab all non battery charging imports
 	if batteryAvailable.Sub(imported.Div(batteryDishargeEffiency)).GreaterThan(batteryReserved) {
 		logger.Log.Debugf("battery: %s subtracted from battery", imported)
 		*batteryAvailable = batteryAvailable.Sub(imported.Div(batteryDishargeEffiency))

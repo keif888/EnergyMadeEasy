@@ -25,7 +25,9 @@ func testMain(m *testing.M) (code int) {
 		logger.Log.Errorf("temp folder create failed with %v", err)
 		return 1
 	}
-	defer os.RemoveAll(tempFolderName)
+	defer func() {
+		_ = os.RemoveAll(tempFolderName)
+	}()
 	tempDBName := filepath.Join(tempFolderName, testDBName)
 
 	if err := commands.CopyFile(testDBName, tempDBName, true); err != nil {

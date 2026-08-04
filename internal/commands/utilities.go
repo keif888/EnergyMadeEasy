@@ -204,8 +204,8 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 				} else {
 					for _, tvt := range *sfit.TimeVaryingTariffs {
 						for _, tv := range tvt.TimeVariations {
-							startTime := time.Now()
-							endTime := time.Now()
+							var startTime time.Time
+							var endTime time.Time
 							if startTime, err = time.Parse("15:04", tv.StartTime); err != nil {
 								logger.Log.Warningf("populatetariffsforplan: plan %s has unparsable start time %s with %v", plan.PlanID, tv.StartTime, err)
 							}
@@ -242,7 +242,7 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 
 		for day := range 7 {
 			bestRate[day] = decimal.NewFromInt(math.MinInt32)
-			best := decimal.Zero
+			var best decimal.Decimal
 			for hour := range 24 {
 				_, best, solarTariffArray[day][hour] = entity.NewEnergyCalculator(rateArray[day][hour], false)
 				if !solarPositiveRate {
@@ -310,8 +310,8 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 				for _, tour := range *tps.TimeOfUseRates {
 					for _, tou := range tour.TimeOfUses {
 						// There is no nil checking as the json schema defines these as all mandatory in a TimeOfUseRates scenario.
-						startTime := time.Now()
-						endTime := time.Now()
+						var startTime time.Time
+						var endTime time.Time
 						if startTime, err = time.Parse("15:04", *tou.StartTime); err != nil {
 							logger.Log.Warningf("populatetariffsforplan: plan %s has unparsable start time %s with %v", plan.PlanID, *tou.StartTime, err)
 						}
@@ -347,8 +347,8 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 				logger.Log.Debugf("populatetariffsforplan: plan %s has demand charges", plan.PlanID)
 				demandPositiveRate = true
 				for _, dc := range *tps.DemandCharges {
-					startTime := time.Now()
-					endTime := time.Now()
+					var startTime time.Time
+					var endTime time.Time
 					if startTime, err = time.Parse("15:04", dc.StartTime); err != nil {
 						logger.Log.Warningf("populatetariffsforplan: plan %s has unparsable start time %s with %v", plan.PlanID, dc.StartTime, err)
 					}
@@ -439,7 +439,7 @@ func populateTariffsForPlan(plan entity.EnergyPlan) (discounts []string, incenti
 
 		for day := range 7 {
 			cheapestRate[day] = decimal.NewFromInt(math.MaxInt32)
-			cheapest := decimal.Zero
+			var cheapest decimal.Decimal
 			for hour := range 24 {
 				cheapest, _, importTariffArray[day][hour] = entity.NewEnergyCalculator(rateArray[day][hour], true)
 				if demandPositiveRate {
@@ -493,14 +493,18 @@ func CopyFile(src string, dst string, overwrite bool) error {
 	if err != nil {
 		return fmt.Errorf("file %s was unable to open with %v", src, err)
 	}
-	defer sFile.Close()
+	defer func() {
+		_ = sFile.Close()
+	}()
 
 	// Create the destination (defering close)
 	dFile, err := os.Create(dst)
 	if err != nil {
 		return fmt.Errorf("file %s was unable to create with %v", dst, err)
 	}
-	defer dFile.Close()
+	defer func() {
+		_ = dFile.Close()
+	}()
 
 	// Copy the content
 	_, err = io.Copy(dFile, sFile)
