@@ -39,7 +39,7 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	if endDate, err = time.Parse("2006-01-02", endDateStr); err != nil {
+	if endDate, err = time.Parse("2006-01-02T15:04:05Z", endDateStr); err != nil {
 		logger.Log.Errorf("calcplancost: unable to parse date %s with %v", endDateStr, err)
 		return
 	}
@@ -49,7 +49,7 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	if startDate, err = time.Parse("2006-01-02", startDateStr); err != nil {
+	if startDate, err = time.Parse("2006-01-02T15:04:05Z", startDateStr); err != nil {
 		logger.Log.Errorf("calcplancost: unable to parse date %s with %v", startDateStr, err)
 		return
 	}
@@ -60,7 +60,7 @@ func CalcPlanCost(ctx context.Context, cmd *cli.Command) (err error) {
 			return
 		}
 
-		if startDate, err = time.Parse("2006-01-02", startDateStr); err != nil {
+		if startDate, err = time.Parse("2006-01-02T15:04:05Z", startDateStr); err != nil {
 			logger.Log.Errorf("calcplancost: unable to parse date %s with %v", startDateStr, err)
 			return
 		}
