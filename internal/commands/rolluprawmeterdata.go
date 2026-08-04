@@ -48,7 +48,7 @@ func RollupRawMeterData(ctx context.Context, cmd *cli.Command) (err error) {
 		return
 	}
 
-	if newestDate, err = time.Parse("2006-01-02 15:04:05-07:00", newestDateStr); err != nil {
+	if newestDate, err = time.Parse("2006-01-02T15:04:05Z", newestDateStr); err != nil {
 		logger.Log.Errorf("rolluprawmeterdata: unable to parse date %s with %v", newestDateStr, err)
 		return
 	}
